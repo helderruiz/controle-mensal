@@ -67,6 +67,28 @@ function formatDate(dateStr?: string) {
   return `${day}/${month}/${year}`;
 }
 
+function isActiveSubscription(status?: string | null): boolean {
+  return ['ativa', 'active'].includes(String(status || '').trim().toLowerCase());
+}
+
+function subscriptionOwnerKey(item: any): string {
+  if (item.user_id) return `user:${item.user_id}`;
+  const email = String(item.user_email || '').trim().toLowerCase();
+  return email ? `email:${email}` : `subscription:${item.id}`;
+}
+
+// A listagem chega ordenada da mais recente para a mais antiga. Mantém só
+// o registro mais recente de cada usuário para evitar contar renovações duplicadas.
+function latestSubscriptionPerUser<T extends { id: string; user_id?: string | null; user_email?: string | null }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = subscriptionOwnerKey(item);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 // 1. Obter Estatísticas Gerais do Admin
 export async function getAdminStats(): Promise<{ stats: AdminStats; isLive: boolean }> {
   try {
@@ -96,8 +118,7 @@ export async function getAdminStats(): Promise<{ stats: AdminStats; isLive: bool
     // Tenta buscar assinaturas
     const { data: subs } = await supabase
       .from('subscriptions')
-      .select('id, status')
-      .eq('status', 'ativa');
+      .select('id, user_id, user_email, status, amount, created_at');
 
     // Buscar usuários com plano expirando nos próximos 5 dias
     const now = new Date();
@@ -111,15 +132,20 @@ export async function getAdminStats(): Promise<{ stats: AdminStats; isLive: bool
     if (totalUsersCount > 0) {
       const todayStr = new Date().toISOString().slice(0, 10);
       const todayLogs = (logs || []).filter(l => l.created_at?.startsWith(todayStr));
-      const activeSubs = subs?.length || 0;
+      const latestSubs = latestSubscriptionPerUser(
+        [...(subs || [])].sort((a, b) =>
+          String(b.created_at || '').localeCompare(String(a.created_at || ''))
+        )
+      );
+      const activeSubs = latestSubs.filter((sub) => isActiveSubscription(sub.status));
 
       return {
         stats: {
           totalUsers: totalUsersCount,
-          activeSubscriptions: activeSubs,
+          activeSubscriptions: activeSubs.length,
           totalAccesses: (logs?.length || 0) + 600,
           todayAccesses: todayLogs.length,
-          mrrValue: activeSubs * 4.99,
+          mrrValue: activeSubs.reduce((total, sub) => total + (Number(sub.amount) || 4.99), 0),
           expiringIn5Days: expiring?.length || 0,
         },
         isLive: true,
@@ -485,7 +511,8 @@ export async function getSubscriptionsList(search = ''): Promise<{ subscriptions
     const { data, error } = await query;
 
     if (!error && data) {
-      const mapped: SubscriptionItem[] = data.map(item => ({
+      const uniqueData = latestSubscriptionPerUser(data);
+      const mapped: SubscriptionItem[] = uniqueData.map(item => ({
         id: item.id,
         userName: item.user_name || 'Usuário',
         userEmail: item.user_email || '',
