@@ -5,13 +5,21 @@ export enum TransactionType {
 }
 
 export enum TransactionCategory {
-  SALARY = 'Salário',
-  RENT = 'Aluguel',
   FOOD = 'Alimentação',
   TRANSPORT = 'Transporte',
-  ENTERTAINMENT = 'Lazer',
-  SHOPPING = 'Compras',
+  RENT = 'Aluguel',
   BILLS = 'Contas',
+  SHOPPING = 'Compras',
+  HEALTH = 'Saúde',
+  ENTERTAINMENT = 'Lazer',
+  TRAVEL = 'Viagem',
+  PETS = 'Pets',
+  BEAUTY = 'Beleza',
+  SPORTS = 'Esportes',
+  MAINTENANCE = 'Manutenção',
+  EDUCATION = 'Educação',
+  INVESTMENTS = 'Investimentos',
+  SALARY = 'Salário',
   OTHERS = 'Outros'
 }
 
