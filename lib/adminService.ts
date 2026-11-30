@@ -40,6 +40,8 @@ export interface AdminStats {
   activeSubscriptions: number;
   totalAccesses: number;
   todayAccesses: number;
+  mrrValue: number;
+  expiringIn5Days: number;
 }
 
 // Verifica se o usuário atual tem permissão de Administrador
@@ -97,16 +99,28 @@ export async function getAdminStats(): Promise<{ stats: AdminStats; isLive: bool
       .select('id, status')
       .eq('status', 'ativa');
 
+    // Buscar usuários com plano expirando nos próximos 5 dias
+    const now = new Date();
+    const in5Days = new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000).toISOString();
+    const { data: expiring } = await supabase
+      .from('profiles')
+      .select('id')
+      .gte('plan_expires_at', now.toISOString())
+      .lte('plan_expires_at', in5Days);
+
     if (totalUsersCount > 0) {
       const todayStr = new Date().toISOString().slice(0, 10);
       const todayLogs = (logs || []).filter(l => l.created_at?.startsWith(todayStr));
+      const activeSubs = subs?.length || 0;
 
       return {
         stats: {
           totalUsers: totalUsersCount,
-          activeSubscriptions: subs?.length || 0,
+          activeSubscriptions: activeSubs,
           totalAccesses: (logs?.length || 0) + 600,
           todayAccesses: todayLogs.length,
+          mrrValue: activeSubs * 4.99,
+          expiringIn5Days: expiring?.length || 0,
         },
         isLive: true,
       };
@@ -122,6 +136,8 @@ export async function getAdminStats(): Promise<{ stats: AdminStats; isLive: bool
       activeSubscriptions: 0,
       totalAccesses: 603,
       todayAccesses: 5,
+      mrrValue: 0,
+      expiringIn5Days: 0,
     },
     isLive: false,
   };

@@ -13,11 +13,21 @@ const AdminUsers: React.FC = () => {
   const [totalCount, setTotalCount] = useState(118);
   const [isLive, setIsLive] = useState(false);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'Ativo' | 'Bloqueado'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'Ativo' | 'Bloqueado' | 'Trial'>('all');
   const [loading, setLoading] = useState(true);
   const [actionUser, setActionUser] = useState<{ user: AdminUser; action: 'toggle' | 'delete' } | null>(null);
   const [showSqlModal, setShowSqlModal] = useState(false);
   const [copied, setCopied] = useState(false);
+  // Modal de +30 dias / cortesia
+  const [grantModal, setGrantModal] = useState<{ user: AdminUser; days: number } | null>(null);
+  const [grantLoading, setGrantLoading] = useState(false);
+  // Toast de feedback
+  const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
+
+  const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3500);
+  };
 
   useEffect(() => {
     loadUsers();
@@ -128,9 +138,16 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
     const { user, action } = actionUser;
 
     if (action === 'toggle') {
-      await toggleUserStatus(user.id, user.status, user.email, user.name);
+      const nextStatus = user.status === 'Ativo' ? 'Bloqueado' : 'Ativo';
+      const res = await toggleUserStatus(user.id, user.status, user.email, user.name);
+      if (res.success) {
+        showToast(`✅ ${user.name} alterado para ${nextStatus}.`);
+      } else {
+        showToast('Erro: ' + (res.errorMsg || 'Verifique a conexão'), 'error');
+      }
     } else if (action === 'delete') {
       await deleteUser(user.id);
+      showToast(`🗑 Usuário ${user.name} excluído.`);
     }
 
     setActionUser(null);
@@ -138,28 +155,26 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
   };
 
   const handleGrantSubscription = async (user: AdminUser) => {
-    const ok = window.confirm(`Deseja ativar o Plano Mensal R$ 4,99 por 30 dias para ${user.name} (${user.email})?`);
-    if (!ok) return;
-    await activateUserSubscription(user.id, user.email, user.name, 30);
-    alert(`Assinatura de R$ 4,99 ativada por 30 dias para ${user.name}!`);
-    loadUsers();
+    setGrantModal({ user, days: 30 });
+  };
+
+  const handleConfirmGrant = async () => {
+    if (!grantModal) return;
+    setGrantLoading(true);
+    try {
+      await activateUserSubscription(grantModal.user.id, grantModal.user.email, grantModal.user.name, grantModal.days);
+      showToast(`✅ Plano ativado por ${grantModal.days} dias para ${grantModal.user.name}!`);
+      setGrantModal(null);
+      loadUsers();
+    } catch {
+      showToast('Erro ao ativar assinatura. Tente novamente.', 'error');
+    } finally {
+      setGrantLoading(false);
+    }
   };
 
   const handleToggleStatus = async (user: AdminUser) => {
-    const nextStatus = user.status === 'Ativo' ? 'Bloqueado' : 'Ativo';
-    const confirmMsg = nextStatus === 'Bloqueado'
-      ? `Deseja realmente BLOQUEAR o acesso de ${user.name} (${user.email})? O pop-up de cobrança de R$ 4,99 aparecerá para esse usuário.`
-      : `Deseja DESBLOQUEAR e liberar o acesso de ${user.name} (${user.email})?`;
-    
-    if (!window.confirm(confirmMsg)) return;
-
-    const res = await toggleUserStatus(user.id, user.status, user.email, user.name);
-    if (res.success) {
-      alert(`Status de ${user.name} alterado para ${nextStatus} com sucesso!`);
-      await loadUsers();
-    } else {
-      alert('Erro no Supabase: ' + (res.errorMsg || 'Verifique a conexão'));
-    }
+    setActionUser({ user, action: 'toggle' });
   };
 
   const getRoleBadge = (role: string) => {
@@ -242,11 +257,15 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
               Gerenciar Usuários
             </h2>
             <span className="text-xs text-slate-400 font-medium">
-              ({users.filter(u => statusFilter === 'all' || u.status === statusFilter).length} exibidos)
+              ({users.filter(u => {
+                if (statusFilter === 'all') return true;
+                if (statusFilter === 'Trial') return u.planSubtitle?.includes('TRIAL');
+                return u.status === statusFilter;
+              }).length} exibidos)
             </span>
 
-            {/* Abas Rápidas de Filtro: Todos / Ativos / Bloqueados */}
-            <div className="flex items-center gap-1.5 ml-0 sm:ml-4 bg-[#070d1e] p-1 rounded-xl border border-[#172445]">
+            {/* Abas Rápidas de Filtro */}
+            <div className="flex items-center gap-1 ml-0 sm:ml-4 bg-[#070d1e] p-1 rounded-xl border border-[#172445] flex-wrap">
               <button
                 onClick={() => setStatusFilter('all')}
                 className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
@@ -278,6 +297,17 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
               >
                 <span className="w-2 h-2 rounded-full bg-rose-500" />
                 <span>Bloqueados ({users.filter(u => u.status === 'Bloqueado').length})</span>
+              </button>
+              <button
+                onClick={() => setStatusFilter('Trial')}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                  statusFilter === 'Trial'
+                    ? 'bg-amber-500/30 text-amber-300 border border-amber-500/40 shadow-sm'
+                    : 'text-slate-400 hover:text-amber-400'
+                }`}
+              >
+                <span className="w-2 h-2 rounded-full bg-amber-400" />
+                <span>Trial ({users.filter(u => u.planSubtitle?.includes('TRIAL')).length})</span>
               </button>
             </div>
           </div>
@@ -328,7 +358,11 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
                     <p>Carregando usuários do Supabase...</p>
                   </td>
                 </tr>
-              ) : users.filter(u => statusFilter === 'all' || u.status === statusFilter).length === 0 ? (
+              ) : users.filter(u => {
+                  if (statusFilter === 'all') return true;
+                  if (statusFilter === 'Trial') return u.planSubtitle?.includes('TRIAL');
+                  return u.status === statusFilter;
+                }).length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-16 text-center text-slate-400 text-xs">
                     Nenhum usuário encontrado com esse filtro.
@@ -336,7 +370,11 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
                 </tr>
               ) : (
                 users
-                  .filter(u => statusFilter === 'all' || u.status === statusFilter)
+                  .filter(u => {
+                    if (statusFilter === 'all') return true;
+                    if (statusFilter === 'Trial') return u.planSubtitle?.includes('TRIAL');
+                    return u.status === statusFilter;
+                  })
                   .map((user) => (
                   <tr
                     key={user.id}
@@ -472,6 +510,93 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
           </table>
         </div>
       </div>
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] px-5 py-3 rounded-2xl shadow-2xl text-sm font-semibold flex items-center gap-3 transition-all animate-fadeIn ${
+          toast.type === 'error'
+            ? 'bg-rose-600 text-white border border-rose-500/50'
+            : 'bg-emerald-600 text-white border border-emerald-500/50'
+        }`}>
+          <span className="material-symbols-outlined text-lg">
+            {toast.type === 'error' ? 'error' : 'check_circle'}
+          </span>
+          {toast.msg}
+        </div>
+      )}
+
+      {/* Modal de Ativar Plano / Cortesia */}
+      {grantModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#0d162f] border border-[#1d2a4e] rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#1d2a4e] pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+                  <span className="material-symbols-outlined text-xl">card_giftcard</span>
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">Ativar Plano / Cortesia</h3>
+                  <p className="text-xs text-slate-400 mt-0.5">Liberar acesso por período determinado</p>
+                </div>
+              </div>
+              <button onClick={() => setGrantModal(null)} className="text-slate-400 hover:text-white transition">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <div className="bg-[#070c1a] border border-[#152140] rounded-xl p-4">
+              <p className="text-sm font-bold text-white">{grantModal.user.name}</p>
+              <p className="text-xs text-slate-400 font-mono mt-0.5">{grantModal.user.email}</p>
+            </div>
+
+            <div>
+              <p className="text-xs font-bold text-slate-300 mb-2 uppercase tracking-wider">Duração da cortesia</p>
+              <div className="flex items-center gap-2">
+                {[7, 15, 30, 60, 90].map(d => (
+                  <button
+                    key={d}
+                    onClick={() => setGrantModal(prev => prev ? { ...prev, days: d } : null)}
+                    className={`flex-1 py-2 rounded-xl text-xs font-bold transition border ${
+                      grantModal.days === d
+                        ? 'bg-blue-600 text-white border-blue-500 shadow-md shadow-blue-600/30'
+                        : 'bg-[#070c1a] text-slate-400 border-[#172445] hover:border-blue-500/40 hover:text-white'
+                    }`}
+                  >
+                    {d}d
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-blue-500/5 border border-blue-500/20 rounded-xl p-3 text-xs text-slate-300 leading-relaxed">
+              Plano <strong className="text-white">Mensal R$ 4,99</strong> será ativado por{' '}
+              <strong className="text-blue-300">{grantModal.days} dias</strong> para{' '}
+              <strong className="text-white">{grantModal.user.name.split(' ')[0]}</strong>.
+            </div>
+
+            <div className="flex items-center justify-end gap-3">
+              <button
+                onClick={() => setGrantModal(null)}
+                className="px-4 py-2 rounded-xl bg-white/5 text-slate-300 hover:text-white text-xs font-semibold transition"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleConfirmGrant}
+                disabled={grantLoading}
+                className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition shadow-md shadow-blue-600/30 flex items-center gap-2 disabled:opacity-60"
+              >
+                {grantLoading ? (
+                  <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
+                ) : (
+                  <span className="material-symbols-outlined text-sm">check</span>
+                )}
+                {grantLoading ? 'Ativando...' : 'Confirmar Ativação'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Confirmation Modal */}
       {actionUser && (

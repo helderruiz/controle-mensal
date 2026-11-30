@@ -98,5 +98,22 @@ Deno.serve(async (request) => {
     return new Response('Could not activate subscription', { status: 500 });
   }
 
+  // Notificação WhatsApp via CallMeBot (configure CALLMEBOT_API_KEY no Supabase Secrets)
+  try {
+    const callmebotKey = Deno.env.get('CALLMEBOT_API_KEY');
+    const whatsappPhone = Deno.env.get('ADMIN_WHATSAPP') || '5517936261493';
+    if (callmebotKey) {
+      const msgText = encodeURIComponent(
+        `💰 Novo pagamento Controle Mensal!\n👤 ${customerName}\n📧 ${email}\n💵 R$ 4,99/mês\n✅ Acesso liberado por 30 dias.`
+      );
+      const waUrl = `https://api.callmebot.com/whatsapp.php?phone=${whatsappPhone}&apikey=${callmebotKey}&text=${msgText}`;
+      await fetch(waUrl).catch(e => console.warn('WhatsApp notify failed:', e));
+    } else {
+      console.info('CALLMEBOT_API_KEY not set — skipping WhatsApp notification');
+    }
+  } catch (waErr) {
+    console.warn('WhatsApp notification error (non-fatal):', waErr);
+  }
+
   return Response.json({ received: true });
 });

@@ -13,6 +13,8 @@ const AdminDashboard: React.FC = () => {
     activeSubscriptions: 0,
     totalAccesses: 603,
     todayAccesses: 5,
+    mrrValue: 0,
+    expiringIn5Days: 0,
   });
   const [activities, setActivities] = useState<AccessActivity[]>([]);
   const [isLive, setIsLive] = useState(false);
@@ -217,8 +219,8 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
         </button>
       </div>
 
-      {/* 4 Stat Cards (Removido 'Total de Profissionais' conforme solicitado) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 5 Stat Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         {/* Card 1: TOTAL DE USUÁRIOS */}
         <div className="bg-[#0c142b] border border-[#172445] rounded-2xl p-5 flex flex-col justify-between hover:border-blue-500/30 transition shadow-sm">
           <div className="flex items-center justify-between">
@@ -253,7 +255,29 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
           </div>
         </div>
 
-        {/* Card 3: ACESSOS TOTAIS */}
+        {/* Card 3: MRR */}
+        <div className="bg-[#0c142b] border border-[#172445] rounded-2xl p-5 flex flex-col justify-between hover:border-green-500/30 transition shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+              MRR (Receita Mensal)
+            </span>
+            <div className="w-9 h-9 rounded-xl bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-400">
+              <span className="material-symbols-outlined text-lg">trending_up</span>
+            </div>
+          </div>
+          <div className="mt-4">
+            <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              R$ {stats.mrrValue.toFixed(2).replace('.', ',')}
+            </span>
+            {stats.expiringIn5Days > 0 && (
+              <p className="text-[11px] text-amber-400 font-semibold mt-1">
+                ⚠ {stats.expiringIn5Days} venc. em 5 dias
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Card 4: ACESSOS TOTAIS */}
         <div className="bg-[#0c142b] border border-[#172445] rounded-2xl p-5 flex flex-col justify-between hover:border-amber-500/30 transition shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
@@ -270,7 +294,7 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
           </div>
         </div>
 
-        {/* Card 4: ACESSOS HOJE */}
+        {/* Card 5: ACESSOS HOJE */}
         <div className="bg-[#0c142b] border border-[#172445] rounded-2xl p-5 flex flex-col justify-between hover:border-cyan-500/30 transition shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
