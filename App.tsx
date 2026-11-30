@@ -11,7 +11,6 @@ import TransactionDetails from './pages/TransactionDetails';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Layout from './components/Layout';
-import IOSInstallBanner from './components/IOSInstallBanner';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminUsers from './pages/admin/AdminUsers';
 import AdminSubscriptions from './pages/admin/AdminSubscriptions';
@@ -282,7 +281,6 @@ const App: React.FC = () => {
           } />
         </Routes>
       </HashRouter>
-      <IOSInstallBanner />
 
       {/* Pop-up de Bloqueio Seguro de Assinatura (Dia 01) */}
       {mustBeBlocked && session && session.user && (
