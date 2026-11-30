@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { Transaction, TransactionType, TransactionCategory } from '../types';
-import { formatDateToYYYYMMDD, getCustomCategories, addCustomCategory, parseCurrencyInput, removeCustomCategory } from '../utils';
+import { formatDateToYYYYMMDD, addMonthsClamped, getCustomCategories, addCustomCategory, parseCurrencyInput, removeCustomCategory } from '../utils';
 import { CategoryPicker } from '../components/CategoryPicker';
 
 interface TransactionDetailsProps {
@@ -98,10 +98,7 @@ const TransactionDetails: React.FC<TransactionDetailsProps> = ({ onSave, transac
       const groupId = count > 1 ? Math.random().toString(36).substring(2, 11) : undefined;
 
       for (let i = 0; i < count; i++) {
-        const baseDate = new Date(date + "T12:00:00");
-        baseDate.setMonth(baseDate.getMonth() + i);
-        
-        const formattedDate = formatDateToYYYYMMDD(baseDate);
+        const formattedDate = addMonthsClamped(date, i);
         const parcelDesc = count > 1 ? `${desc} (${i + 1}/${count})` : desc;
 
         generatedTransactions.push({

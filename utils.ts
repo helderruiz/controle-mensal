@@ -79,6 +79,20 @@ export const formatDateToYYYYMMDD = (date: Date): string => {
   return `${year}-${month}-${day}`;
 };
 
+/** Avança um número de meses sem deixar o Date transbordar para o mês seguinte. */
+export const addMonthsClamped = (dateString: string, monthsToAdd: number): string => {
+  const [year, month, day] = dateString.split('-').map(Number);
+  const targetMonth = new Date(year, month - 1 + monthsToAdd, 1);
+  const lastDayOfTargetMonth = new Date(
+    targetMonth.getFullYear(),
+    targetMonth.getMonth() + 1,
+    0
+  ).getDate();
+
+  targetMonth.setDate(Math.min(day, lastDayOfTargetMonth));
+  return formatDateToYYYYMMDD(targetMonth);
+};
+
 const CUSTOM_CATEGORIES_KEY = 'custom_categories';
 const CUSTOM_CATEGORY_EMOJIS_KEY = 'custom_category_emojis';
 
