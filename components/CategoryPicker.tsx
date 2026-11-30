@@ -30,7 +30,7 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
   const didLongPress = useRef(false);
 
   const defaultCategories = Object.values(TransactionCategory);
-  
+
   // Categorias extras sem duplicar com as padrão
   const extraCategories = customCategories.filter(
     c => !defaultCategories.includes(c as any)
@@ -268,11 +268,10 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
                             event.preventDefault();
                             setCategoryToRemove(catName);
                           }}
-                          className={`flex items-center gap-3 p-3 rounded-2xl border transition-all text-left ${
-                            isSelected
+                          className={`flex items-center gap-3 p-3 rounded-2xl border transition-all text-left ${isSelected
                               ? 'border-primary bg-primary/10 shadow-sm'
                               : 'border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/5 hover:border-slate-200 dark:hover:border-white/10'
-                          }`}
+                            }`}
                         >
                           <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
                             {emoji ? <span className="text-base">{emoji}</span> : <span className="material-symbols-outlined text-sm">{icon}</span>}
@@ -307,11 +306,10 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
                           key={catName}
                           type="button"
                           onClick={() => handleSelect(catName)}
-                          className={`flex items-center gap-3 p-3 rounded-2xl border transition-all text-left ${
-                            isSelected
+                          className={`flex items-center gap-3 p-3 rounded-2xl border transition-all text-left ${isSelected
                               ? 'border-primary bg-primary/10 shadow-sm'
                               : 'border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/5 hover:border-slate-200 dark:hover:border-white/10'
-                          }`}
+                            }`}
                         >
                           <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${color}`}>
                             <span className="material-symbols-outlined text-sm">{icon}</span>

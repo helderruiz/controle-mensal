@@ -21,6 +21,7 @@ import SubscriptionBlockModal from './components/SubscriptionBlockModal';
 import SubscriptionNoticeModal from './components/SubscriptionNoticeModal';
 import WhatsNewModal from './components/WhatsNewModal';
 import PaymentSuccessModal from './components/PaymentSuccessModal';
+import PWAInstallModal from './components/PWAInstallModal';
 import { recordAccessLog } from './lib/accessLogger';
 import {
   checkUserMustBeBlocked,
@@ -334,6 +335,7 @@ const App: React.FC = () => {
           }}
         />
       )}
+      <PWAInstallModal />
     </>
   );
 };

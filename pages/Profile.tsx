@@ -26,6 +26,28 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
     // onAuthStateChange no App.tsx redireciona automaticamente
   };
 
+  const isStandalone =
+    typeof window !== 'undefined' &&
+    (window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as any).standalone === true ||
+      !!((window as any).Kodular || (window as any).AppInventor));
+
+  const handleTriggerInstall = async () => {
+    if (window.deferredPwaPrompt) {
+      try {
+        await window.deferredPwaPrompt.prompt();
+        await window.deferredPwaPrompt.userChoice;
+      } catch {}
+    } else {
+      const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isIos) {
+        alert('No iPhone: toque no ícone de Compartilhar (no rodapé do Safari) e depois em "Adicionar à Tela de Início".');
+      } else {
+        alert('Para instalar: toque no menu de 3 pontinhos (⋮) do seu navegador e selecione "Instalar aplicativo" ou "Adicionar à tela inicial".');
+      }
+    }
+  };
+
   return (
     <div className="pb-24">
       <div className="ios-gradient px-6 pb-12 pt-16 flex flex-col items-center text-center rounded-b-[40px]">
@@ -55,6 +77,28 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
             </div>
           </div>
         </div>
+
+        {/* Card de Instalar Aplicativo (quando acessado via navegador web) */}
+        {!isStandalone && (
+          <div className="bg-white dark:bg-slate-800 rounded-3xl overflow-hidden shadow-sm border border-slate-100 dark:border-white/5 p-4">
+            <button
+              type="button"
+              onClick={handleTriggerInstall}
+              className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-gradient-to-r from-blue-500/10 to-indigo-500/10 border border-blue-500/20 text-primary dark:text-blue-400 hover:from-blue-500/20 hover:to-indigo-500/20 active:scale-[0.98] transition-all group"
+            >
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 shadow-md shadow-blue-500/30">
+                  <span className="material-symbols-outlined text-xl">install_mobile</span>
+                </div>
+                <div className="text-left">
+                  <span className="text-sm font-bold text-slate-800 dark:text-white block">Instalar Aplicativo</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">Adicionar à tela inicial do celular</span>
+                </div>
+              </div>
+              <span className="material-symbols-outlined text-primary group-hover:translate-x-1 transition-transform">download</span>
+            </button>
+          </div>
+        )}
 
         {/* Card do Programa de Indicação */}
         <ReferralCard user={user} />
