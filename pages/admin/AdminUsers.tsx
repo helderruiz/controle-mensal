@@ -146,8 +146,12 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
         showToast('Erro: ' + (res.errorMsg || 'Verifique a conexão'), 'error');
       }
     } else if (action === 'delete') {
-      await deleteUser(user.id);
-      showToast(`🗑 Usuário ${user.name} excluído.`);
+      const result = await deleteUser(user.id);
+      if (result.success) {
+        showToast(`Usuário ${user.name} excluído.`);
+      } else {
+        showToast(`Não foi possível excluir ${user.name}: ${result.errorMsg || 'erro desconhecido'}`, 'error');
+      }
     }
 
     setActionUser(null);

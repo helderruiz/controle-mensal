@@ -488,15 +488,18 @@ export async function toggleUserStatus(
 }
 
 // 5. Excluir Usuário
-export async function deleteUser(userId: string): Promise<boolean> {
+export async function deleteUser(userId: string): Promise<{ success: boolean; errorMsg?: string }> {
   try {
-    const { error } = await supabase.from('profiles').delete().eq('id', userId);
-    if (!error) return true;
-  } catch {
-    // fallback
-  }
+    const { data, error } = await supabase.rpc('admin_delete_user', {
+      target_user_id: userId,
+    });
 
-  return true;
+    if (error) return { success: false, errorMsg: error.message };
+    if (data === true) return { success: true };
+    return { success: false, errorMsg: 'Usuário não encontrado ou não foi excluído.' };
+  } catch (err: any) {
+    return { success: false, errorMsg: err?.message || 'Erro de conexão ao excluir usuário.' };
+  }
 }
 
 // 6. Obter Assinaturas
