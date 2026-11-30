@@ -17,6 +17,7 @@ declare global {
 }
 
 const DISMISS_KEY = 'cm_pwa_install_dismissed_until';
+const INSTALLED_KEY = 'cm_pwa_installed';
 const DISMISS_DAYS = 2; // Lembra a cada 2 dias se o usuário fechar
 
 export const PWAInstallModal: React.FC = () => {
@@ -32,13 +33,20 @@ export const PWAInstallModal: React.FC = () => {
     const isStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as any).standalone === true ||
+      window.location.search.includes('source=pwa') ||
       document.referrer.includes('android-app://');
 
     // 2. Checa se está dentro do APK Kodular
     const isKodular = !!((window as any).Kodular || (window as any).AppInventor);
 
-    if (isStandalone || isKodular) {
+    // 3. Checa se já foi registrado que o usuário instalou o PWA
+    const alreadyInstalled = localStorage.getItem(INSTALLED_KEY) === 'true';
+
+    if (isStandalone || isKodular || alreadyInstalled) {
       setIsInstalled(true);
+      try {
+        localStorage.setItem(INSTALLED_KEY, 'true');
+      } catch {}
       return;
     }
 
@@ -79,6 +87,9 @@ export const PWAInstallModal: React.FC = () => {
     const handleAppInstalled = () => {
       setIsInstalled(true);
       setIsOpen(false);
+      try {
+        localStorage.setItem(INSTALLED_KEY, 'true');
+      } catch {}
       window.deferredPwaPrompt = null;
     };
     window.addEventListener('appinstalled', handleAppInstalled);
@@ -110,6 +121,9 @@ export const PWAInstallModal: React.FC = () => {
         if (choice.outcome === 'accepted') {
           setIsOpen(false);
           setIsInstalled(true);
+          try {
+            localStorage.setItem(INSTALLED_KEY, 'true');
+          } catch {}
         } else {
           handleDismiss();
         }
@@ -255,11 +269,17 @@ export const PWAInstallModal: React.FC = () => {
           {deviceType === 'ios' ? (
             <button
               type="button"
-              onClick={handleDismiss}
+              onClick={() => {
+                try {
+                  localStorage.setItem(INSTALLED_KEY, 'true');
+                } catch {}
+                setIsInstalled(true);
+                setIsOpen(false);
+              }}
               className="w-full py-3.5 px-4 rounded-2xl ios-gradient text-white font-bold text-sm shadow-lg shadow-blue-600/30 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
             >
               <span className="material-symbols-outlined text-lg">check</span>
-              Entendi, vou adicionar
+              Entendi, já adicionei
             </button>
           ) : (
             <button

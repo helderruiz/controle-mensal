@@ -30,6 +30,8 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
     typeof window !== 'undefined' &&
     (window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as any).standalone === true ||
+      window.location.search.includes('source=pwa') ||
+      localStorage.getItem('cm_pwa_installed') === 'true' ||
       !!((window as any).Kodular || (window as any).AppInventor));
 
   const handleTriggerInstall = async () => {

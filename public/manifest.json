@@ -1,7 +1,7 @@
 {
   "name": "Controle Mensal",
   "short_name": "Controle Mensal",
-  "start_url": "/",
+  "start_url": "/?source=pwa",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#000000",
