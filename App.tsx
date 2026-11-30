@@ -20,6 +20,7 @@ import AdminGuard from './pages/admin/AdminGuard';
 import SubscriptionBlockModal from './components/SubscriptionBlockModal';
 import SubscriptionNoticeModal from './components/SubscriptionNoticeModal';
 import WhatsNewModal from './components/WhatsNewModal';
+import PaymentSuccessModal from './components/PaymentSuccessModal';
 import { recordAccessLog } from './lib/accessLogger';
 import {
   checkUserMustBeBlocked,
@@ -40,6 +41,7 @@ const App: React.FC = () => {
   const [mustBeBlocked, setMustBeBlocked] = useState(false);
   const [showNoticeModal, setShowNoticeModal] = useState(false);
   const [showWhatsNew, setShowWhatsNew] = useState(false);
+  const [showPaymentSuccessModal, setShowPaymentSuccessModal] = useState(false);
   const [subConfig, setSubConfig] = useState<SubscriptionConfig>({
     blockActive: false,
     blockStartDate: '2026-12-01',
@@ -140,7 +142,7 @@ const App: React.FC = () => {
         currentUrl.hash = params.size ? `${route}?${params}` : route;
       }
       window.history.replaceState({}, document.title, currentUrl.toString());
-      alert('O checkout foi concluído. Estamos aguardando a confirmação segura do pagamento. Se o acesso continuar bloqueado após alguns instantes, use “Já realizei o pagamento / Atualizar” ou contate o suporte.');
+      setShowPaymentSuccessModal(true);
     })();
   }, [session]);
 
@@ -317,6 +319,18 @@ const App: React.FC = () => {
             try {
               localStorage.setItem(`cm_whats_new_v42_${session.user.id}`, 'true');
             } catch {}
+          }}
+        />
+      )}
+      {/* Modal Moderno de Confirmação de Pagamento */}
+      {showPaymentSuccessModal && (
+        <PaymentSuccessModal
+          isOpen={showPaymentSuccessModal}
+          onClose={() => {
+            setShowPaymentSuccessModal(false);
+            if (session?.user) {
+              verifySubscriptionStatus(session.user);
+            }
           }}
         />
       )}

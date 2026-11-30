@@ -18,6 +18,8 @@ const SubscriptionBlockModal: React.FC<SubscriptionBlockModalProps> = ({
   const [checking, setChecking] = useState(false);
   const [copiedPix, setCopiedPix] = useState(false);
   const [whatsAppFeedback, setWhatsAppFeedback] = useState('');
+  const [checkAttempts, setCheckAttempts] = useState(0);
+  const [showHelpNotice, setShowHelpNotice] = useState(false);
   const refreshStatusRef = useRef(onRefreshStatus);
   refreshStatusRef.current = onRefreshStatus;
 
@@ -78,12 +80,32 @@ const SubscriptionBlockModal: React.FC<SubscriptionBlockModalProps> = ({
 
   const handleCheckStatus = async () => {
     setChecking(true);
+    setCheckAttempts(prev => prev + 1);
     try {
       await onRefreshStatus();
+      // Se após 2 cliques o usuário ainda estiver vendo este modal (continua bloqueado),
+      // exibe a opção direta de chamar o suporte no WhatsApp para liberação imediata
+      if (checkAttempts >= 1) {
+        setShowHelpNotice(true);
+      }
     } catch (error) {
       console.error('Falha ao verificar status da assinatura:', error);
+      setShowHelpNotice(true);
     } finally {
       setTimeout(() => setChecking(false), 1200);
+    }
+  };
+
+  const handleSupportWhatsApp = () => {
+    const rawSupportPhone = (config.whatsappSupport || '5517936261493').replace(/\D/g, '');
+    const supportText = `Olá Controle Mensal! Já realizei o pagamento da minha mensalidade de R$ 4,99, mas meu acesso ainda não foi liberado automaticamente.\n\nE-mail da minha conta: ${user.email}`;
+    const encText = encodeURIComponent(supportText);
+    const nativeBridge = (window as any).Kodular || (window as any).AppInventor;
+
+    if (typeof nativeBridge?.setWebViewString === 'function') {
+      nativeBridge.setWebViewString(`whatsapp://send?phone=${rawSupportPhone}&text=${encText}`);
+    } else {
+      window.open(`https://api.whatsapp.com/send?phone=${rawSupportPhone}&text=${encText}`, '_blank');
     }
   };
 
@@ -273,6 +295,23 @@ const SubscriptionBlockModal: React.FC<SubscriptionBlockModalProps> = ({
             </span>
             <span>{checking ? 'Verificando liberação...' : 'Já realizei o pagamento / Atualizar'}</span>
           </button>
+
+          {/* Aviso com botão direto de suporte no WhatsApp se continuar bloqueado */}
+          {showHelpNotice && (
+            <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 text-center space-y-2 animate-fadeIn">
+              <p className="text-[11px] text-amber-300">
+                O pagamento ainda não foi identificado? Fale com a gente para liberarmos seu acesso na hora:
+              </p>
+              <button
+                type="button"
+                onClick={handleSupportWhatsApp}
+                className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-emerald-600/30 transition active:scale-95"
+              >
+                <span className="material-symbols-outlined text-base">chat</span>
+                <span>Falar no WhatsApp para Liberar</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Support & Logout footer */}
