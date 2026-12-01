@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { User as SupabaseUser } from '@supabase/supabase-js';
+import { getSubscriptionConfig } from './subscriptionService';
 
 export const ADMIN_EMAIL = 'helder.ruiz.marcelino@gmail.com';
 
@@ -300,22 +301,69 @@ export async function getRealtimeActivities(): Promise<AccessActivity[]> {
   return sampleActivities;
 }
 
+// Helper para calcular status real (Trial / Bloqueado / Assinante)
+function computeUserPlanAndStatus(
+  item: any,
+  isBlockActive: boolean
+): { status: 'Ativo' | 'Bloqueado'; planSubtitle: string } {
+  const email = (item.email || '').toLowerCase();
+  const isAdmin = item.role === 'ADMIN' || email === ADMIN_EMAIL.toLowerCase();
+
+  if (isAdmin) {
+    return { status: 'Ativo', planSubtitle: 'ADMIN' };
+  }
+
+  if (String(item.status || '').trim().toLowerCase() === 'bloqueado') {
+    return { status: 'Bloqueado', planSubtitle: 'BLOQUEADO MANUAL' };
+  }
+
+  const now = new Date();
+
+  if (item.plan === 'MENSAL_4_99') {
+    if (!item.plan_expires_at || new Date(item.plan_expires_at) > now) {
+      return { status: 'Ativo', planSubtitle: 'ASSINANTE R$ 4,99' };
+    }
+  }
+
+  if (item.created_at) {
+    const createdAt = new Date(item.created_at);
+    const trialEnd = new Date(createdAt.getTime() + 30 * 24 * 60 * 60 * 1000);
+    if (now < trialEnd) {
+      const daysLeft = Math.max(1, Math.ceil((trialEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
+      return { status: 'Ativo', planSubtitle: `TRIAL (${daysLeft}D RESTANTES)` };
+    }
+  }
+
+  if (isBlockActive) {
+    return { status: 'Bloqueado', planSubtitle: 'EXPIRADO (COBRANÇA)' };
+  }
+
+  return { status: 'Ativo', planSubtitle: item.plan || 'GRATUITO' };
+}
+
 // 3. Obter Usuários com suporte a scroll e puxando os 118 reais do Supabase
 export async function getUsersList(search = ''): Promise<{ users: AdminUser[]; isLive: boolean; totalCount: number }> {
   try {
+    const config = await getSubscriptionConfig();
+    const now = new Date();
+    const isBlockActive = config.blockActive && now >= new Date(`${config.blockStartDate}T00:00:00`);
+
     // 1. Tenta RPC get_admin_users (Lê direto os 118 de auth.users com SECURITY DEFINER)
     const { data: rpcData, error: rpcError } = await supabase.rpc('get_admin_users');
     if (!rpcError && Array.isArray(rpcData) && rpcData.length > 0) {
-      let mapped: AdminUser[] = rpcData.map((item: any) => ({
-        id: item.id,
-        name: item.full_name || item.email?.split('@')[0] || 'Usuário',
-        email: item.email || '',
-        role: item.role || (item.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() ? 'ADMIN' : 'CLIENT'),
-        plan: formatDate(item.created_at),
-        planSubtitle: item.plan || 'GRATUITO',
-        status: item.status || 'Ativo',
-        createdAt: formatDate(item.created_at),
-      }));
+      let mapped: AdminUser[] = rpcData.map((item: any) => {
+        const computed = computeUserPlanAndStatus(item, isBlockActive);
+        return {
+          id: item.id,
+          name: item.full_name || item.email?.split('@')[0] || 'Usuário',
+          email: item.email || '',
+          role: item.role || (item.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() ? 'ADMIN' : 'CLIENT'),
+          plan: formatDate(item.created_at),
+          planSubtitle: computed.planSubtitle,
+          status: computed.status,
+          createdAt: formatDate(item.created_at),
+        };
+      });
 
       const total = mapped.length;
 
@@ -337,16 +385,19 @@ export async function getUsersList(search = ''): Promise<{ users: AdminUser[]; i
     const { data, error } = await query;
 
     if (!error && data && data.length > 0) {
-      const mapped: AdminUser[] = data.map(item => ({
-        id: item.id,
-        name: item.full_name || item.email?.split('@')[0] || 'Usuário',
-        email: item.email || '',
-        role: item.role || (item.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() ? 'ADMIN' : 'CLIENT'),
-        plan: formatDate(item.created_at),
-        planSubtitle: item.plan || 'GRATUITO',
-        status: item.status || 'Ativo',
-        createdAt: formatDate(item.created_at),
-      }));
+      const mapped: AdminUser[] = data.map(item => {
+        const computed = computeUserPlanAndStatus(item, isBlockActive);
+        return {
+          id: item.id,
+          name: item.full_name || item.email?.split('@')[0] || 'Usuário',
+          email: item.email || '',
+          role: item.role || (item.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() ? 'ADMIN' : 'CLIENT'),
+          plan: formatDate(item.created_at),
+          planSubtitle: computed.planSubtitle,
+          status: computed.status,
+          createdAt: formatDate(item.created_at),
+        };
+      });
 
       return { users: mapped, isLive: true, totalCount: mapped.length };
     }
