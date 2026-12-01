@@ -21,6 +21,12 @@ const AdminUsers: React.FC = () => {
   // Modal de +30 dias / cortesia
   const [grantModal, setGrantModal] = useState<{ user: AdminUser; days: number } | null>(null);
   const [grantLoading, setGrantLoading] = useState(false);
+  // Modal de disparo de e-mail para bloqueados
+  const [showBulkEmailModal, setShowBulkEmailModal] = useState(false);
+  const [bulkSubject, setBulkSubject] = useState('Seu acesso ao Controle Mensal aguarda renovação 🚀');
+  const [bulkBody, setBulkBody] = useState(
+    `Olá!\n\nNotamos que o seu período de teste no Controle Mensal foi encerrado e seu acesso está temporariamente bloqueado.\n\nPara continuar organizando suas finanças com segurança na nuvem, gráficos e controle completo de gastos, basta ativar sua assinatura mensal por apenas R$ 4,99/mês (menos de R$ 0,17 por dia!).\n\nAcesse agora para liberar seu acesso na hora:\nhttps://controle-mensal.vercel.app\n\nQualquer dúvida, estamos à disposição!\n\nAbraços,\nEquipe Controle Mensal\nsuporte.controle.mensal.app@gmail.com`
+  );
   // Toast de feedback
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
 
@@ -316,17 +322,30 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
             </div>
           </div>
 
-          <div className="relative">
-            <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-lg">
-              search
-            </span>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por nome ou email..."
-              className="w-full sm:w-72 bg-[#070d1e] border border-[#172445] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition"
-            />
+          <div className="flex flex-wrap items-center gap-2.5">
+            {users.filter(u => u.status === 'Bloqueado' && u.email).length > 0 && (
+              <button
+                onClick={() => setShowBulkEmailModal(true)}
+                className="px-3.5 py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 text-xs font-bold flex items-center gap-2 transition shrink-0"
+                title="Enviar e-mail padrão para todos os usuários bloqueados"
+              >
+                <span className="material-symbols-outlined text-base">forward_to_inbox</span>
+                <span>Aviso p/ Bloqueados ({users.filter(u => u.status === 'Bloqueado' && u.email).length})</span>
+              </button>
+            )}
+
+            <div className="relative">
+              <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-lg">
+                search
+              </span>
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar por nome ou email..."
+                className="w-full sm:w-64 bg-[#070d1e] border border-[#172445] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition"
+              />
+            </div>
           </div>
         </div>
 
@@ -601,6 +620,97 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
           </div>
         </div>
       )}
+
+      {/* Modal de Aviso por E-mail para Bloqueados */}
+      {showBulkEmailModal && (() => {
+        const blockedEmails = Array.from(
+          new Set(
+            users
+              .filter(u => u.status === 'Bloqueado' && u.email && u.email.includes('@'))
+              .map(u => u.email.trim())
+          )
+        );
+        const emailsString = blockedEmails.join(', ');
+        const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&bcc=${encodeURIComponent(emailsString)}&su=${encodeURIComponent(bulkSubject)}&body=${encodeURIComponent(bulkBody)}`;
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-[#0d162f] border border-[#1d2a4e] rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between border-b border-[#1d2a4e] pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+                    <span className="material-symbols-outlined text-xl">forward_to_inbox</span>
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-white">Aviso para Usuários Bloqueados</h3>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      {blockedEmails.length} destinatários em Cópia Oculta (CCO)
+                    </p>
+                  </div>
+                </div>
+                <button onClick={() => setShowBulkEmailModal(false)} className="text-slate-400 hover:text-white transition">
+                  <span className="material-symbols-outlined">close</span>
+                </button>
+              </div>
+
+              <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-3 text-xs text-blue-200 leading-relaxed">
+                Dica: Antes de clicar em <strong>Abrir no Gmail</strong>, certifique-se de estar logado na conta{' '}
+                <strong className="text-white">suporte.controle.mensal.app@gmail.com</strong> no navegador para não expor seu e-mail pessoal.
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                    Assunto do E-mail
+                  </label>
+                  <input
+                    type="text"
+                    value={bulkSubject}
+                    onChange={(e) => setBulkSubject(e.target.value)}
+                    className="w-full bg-[#070c1a] border border-[#172445] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                    Mensagem Padrão
+                  </label>
+                  <textarea
+                    rows={7}
+                    value={bulkBody}
+                    onChange={(e) => setBulkBody(e.target.value)}
+                    className="w-full bg-[#070c1a] border border-[#172445] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500 leading-relaxed"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(emailsString);
+                    showToast(`📋 ${blockedEmails.length} e-mails copiados para o CCO!`);
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 text-xs font-semibold flex items-center gap-2 transition"
+                >
+                  <span className="material-symbols-outlined text-sm">content_copy</span>
+                  <span>Copiar E-mails (CCO)</span>
+                </button>
+
+                <a
+                  href={gmailUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setShowBulkEmailModal(false)}
+                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-2 transition shadow-lg shadow-amber-500/20"
+                >
+                  <span className="material-symbols-outlined text-sm">mail</span>
+                  <span>Abrir no Gmail (CCO)</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Confirmation Modal */}
       {actionUser && (
