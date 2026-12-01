@@ -12,6 +12,7 @@ export enum TransactionCategory {
   SHOPPING = 'Compras',
   HEALTH = 'Saúde',
   ENTERTAINMENT = 'Lazer',
+  FUN_ENTERTAINMENT = 'Entretenimento',
   TRAVEL = 'Viagem',
   PETS = 'Pets',
   BEAUTY = 'Beleza',
