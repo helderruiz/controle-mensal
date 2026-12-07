@@ -127,6 +127,45 @@ const App: React.FC = () => {
     return () => subscription.unsubscribe();
   }, []);
 
+  // Navegação por gesto (arrastar da borda esquerda para voltar)
+  useEffect(() => {
+    let startX = 0;
+    let startY = 0;
+    let tracking = false;
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      if (touch.clientX <= 36) {
+        startX = touch.clientX;
+        startY = touch.clientY;
+        tracking = true;
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (!tracking || e.changedTouches.length !== 1) return;
+      tracking = false;
+      const touch = e.changedTouches[0];
+      const deltaX = touch.clientX - startX;
+      const deltaY = Math.abs(touch.clientY - startY);
+
+      if (deltaX > 70 && deltaY < 60) {
+        const hash = window.location.hash || '#/';
+        if (hash !== '#/' && hash !== '#/login' && hash !== '#/signup') {
+          window.history.back();
+        }
+      }
+    };
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchend', onTouchEnd);
+    };
+  }, []);
+
   // O retorno do Stripe só confirma que o checkout terminou. A liberação deve
   // vir de uma confirmação confiável do servidor (webhook), nunca do navegador.
   useEffect(() => {

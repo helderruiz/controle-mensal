@@ -183,9 +183,9 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction }
             <span className="text-base shrink-0">💡</span>
             <span>
               {exitDiffPct < 0 ? (
-                <>Você gastou <strong>{Math.abs(exitDiffPct)}% menos</strong> este mês comparado ao mês passado!</>
+                <>Você gastou <strong>{Math.abs(exitDiffPct)}% a menos</strong> este mês comparado ao mês passado!</>
               ) : exitDiffPct > 0 ? (
-                <>Atenção: seus gastos estão <strong>{exitDiffPct}% acima</strong> do mês passado.</>
+                <>Você gastou <strong>{exitDiffPct}% a mais</strong> este mês comparado ao mês passado.</>
               ) : (
                 <>Seus gastos estão no mesmo ritmo do mês passado.</>
               )}
