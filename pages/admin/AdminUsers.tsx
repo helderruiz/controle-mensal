@@ -6,7 +6,7 @@ import {
   deleteUser,
   AdminUser,
 } from '../../lib/adminService';
-import { activateUserSubscription } from '../../lib/subscriptionService';
+import { activateUserSubscription, setUserToTrial } from '../../lib/subscriptionService';
 
 const AdminUsers: React.FC = () => {
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -15,7 +15,7 @@ const AdminUsers: React.FC = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'Ativo' | 'Bloqueado' | 'Trial'>('all');
   const [loading, setLoading] = useState(true);
-  const [actionUser, setActionUser] = useState<{ user: AdminUser; action: 'toggle' | 'delete' } | null>(null);
+  const [actionUser, setActionUser] = useState<{ user: AdminUser; action: 'toggle' | 'delete' | 'trial' } | null>(null);
   const [showSqlModal, setShowSqlModal] = useState(false);
   const [copied, setCopied] = useState(false);
   // Modal de +30 dias / cortesia
@@ -157,6 +157,13 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
         showToast(`Usuário ${user.name} excluído.`);
       } else {
         showToast(`Não foi possível excluir ${user.name}: ${result.errorMsg || 'erro desconhecido'}`, 'error');
+      }
+    } else if (action === 'trial') {
+      const ok = await setUserToTrial(user.id, user.email, user.name, 30);
+      if (ok) {
+        showToast(`⏳ ${user.name} colocado em Trial por 30 dias!`);
+      } else {
+        showToast('Erro ao colocar usuário em Trial.', 'error');
       }
     }
 
@@ -484,6 +491,17 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
                           </span>
                         </button>
 
+                        {/* Colocar / Voltar para Trial (30 dias) */}
+                        <button
+                          onClick={() => setActionUser({ user, action: 'trial' })}
+                          className="w-8 h-8 rounded-lg flex items-center justify-center text-amber-400 hover:text-amber-300 hover:bg-amber-500/10 transition"
+                          title="Colocar / Voltar para Trial (30 dias)"
+                        >
+                          <span className="material-symbols-outlined text-lg">
+                            hourglass_top
+                          </span>
+                        </button>
+
                         {/* Ativar/Desbloquear */}
                         <button
                           onClick={() => handleToggleStatus(user)}
@@ -717,11 +735,17 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#0d162f] border border-[#1d2a4e] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
             <h3 className="text-lg font-bold text-white">
-              {actionUser.action === 'delete' ? 'Excluir Usuário?' : 'Alterar Status do Usuário?'}
+              {actionUser.action === 'delete'
+                ? 'Excluir Usuário?'
+                : actionUser.action === 'trial'
+                ? 'Voltar Usuário para Trial?'
+                : 'Alterar Status do Usuário?'}
             </h3>
             <p className="text-xs text-slate-300 leading-relaxed">
               {actionUser.action === 'delete' ? (
                 <>Tem certeza de que deseja excluir o usuário <strong>{actionUser.user.name}</strong> ({actionUser.user.email})?</>
+              ) : actionUser.action === 'trial' ? (
+                <>Deseja colocar <strong>{actionUser.user.name}</strong> ({actionUser.user.email}) em <strong>Trial por 30 dias</strong>?</>
               ) : (
                 <>Deseja alterar o status de <strong>{actionUser.user.name}</strong> para <strong>{actionUser.user.status === 'Ativo' ? 'Bloqueado' : 'Ativo'}</strong>?</>
               )}

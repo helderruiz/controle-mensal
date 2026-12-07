@@ -325,6 +325,14 @@ function computeUserPlanAndStatus(
     }
   }
 
+  if (item.plan === 'TRIAL' && item.plan_expires_at) {
+    const trialEnd = new Date(item.plan_expires_at);
+    if (now < trialEnd) {
+      const daysLeft = Math.max(1, Math.ceil((trialEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
+      return { status: 'Ativo', planSubtitle: `TRIAL (${daysLeft}D RESTANTES)` };
+    }
+  }
+
   if (item.created_at) {
     const createdAt = new Date(item.created_at);
     const trialEnd = new Date(createdAt.getTime() + 30 * 24 * 60 * 60 * 1000);

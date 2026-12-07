@@ -7,12 +7,14 @@ import pixLogo from '../img/pix-logo.png';
 interface SubscriptionBlockModalProps {
   user: SupabaseUser;
   config: SubscriptionConfig;
+  transactionsCount?: number;
   onRefreshStatus: () => void;
 }
 
 const SubscriptionBlockModal: React.FC<SubscriptionBlockModalProps> = ({
   user,
   config,
+  transactionsCount = 0,
   onRefreshStatus,
 }) => {
   const [checking, setChecking] = useState(false);
@@ -93,6 +95,19 @@ const SubscriptionBlockModal: React.FC<SubscriptionBlockModalProps> = ({
       setShowHelpNotice(true);
     } finally {
       setTimeout(() => setChecking(false), 1200);
+    }
+  };
+
+  const handleQuestionsWhatsApp = () => {
+    const rawSupportPhone = (config.whatsappSupport || '5517936261493').replace(/\D/g, '');
+    const questionText = `Olá! Tenho uma dúvida sobre a assinatura de R$ 4,99 do Controle Mensal (Pix / liberação na hora).\n\nE-mail: ${user.email}`;
+    const encText = encodeURIComponent(questionText);
+    const nativeBridge = (window as any).Kodular || (window as any).AppInventor;
+
+    if (typeof nativeBridge?.setWebViewString === 'function') {
+      nativeBridge.setWebViewString(`whatsapp://send?phone=${rawSupportPhone}&text=${encText}`);
+    } else {
+      window.open(`https://api.whatsapp.com/send?phone=${rawSupportPhone}&text=${encText}`, '_blank');
     }
   };
 
@@ -177,6 +192,11 @@ const SubscriptionBlockModal: React.FC<SubscriptionBlockModalProps> = ({
             <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
               Todo dia 01 renovamos o sistema para manter seus dados seguros, gráficos e backup na nuvem.
             </p>
+            {transactionsCount > 0 && (
+              <div className="mt-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-4 py-2.5 text-xs text-emerald-200 leading-relaxed max-w-sm mx-auto">
+                Você já tem <strong className="text-white">{transactionsCount} {transactionsCount === 1 ? 'lançamento registrado' : 'lançamentos registrados'}</strong>. Não perca seu histórico — assine por <strong className="text-emerald-300">R$ 4,99/mês (R$ 0,16/dia)</strong>.
+              </div>
+            )}
           </div>
         </div>
 
@@ -317,11 +337,11 @@ const SubscriptionBlockModal: React.FC<SubscriptionBlockModalProps> = ({
         {/* Support & Logout footer */}
         <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-slate-400 relative z-10">
           <button
-            onClick={handleOpenWhatsApp}
-            className="hover:text-emerald-400 transition flex items-center gap-1.5"
+            onClick={handleQuestionsWhatsApp}
+            className="hover:text-emerald-400 transition flex items-center gap-1.5 font-semibold text-emerald-300"
           >
-            <span className="material-symbols-outlined text-sm text-emerald-400">chat</span>
-            <span>Dúvidas? WhatsApp</span>
+            <span className="material-symbols-outlined text-sm text-emerald-400">verified_user</span>
+            <span>Garantia / Dúvidas no WhatsApp</span>
           </button>
 
           <button

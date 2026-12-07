@@ -25,6 +25,8 @@ import { recordAccessLog } from './lib/accessLogger';
 import {
   checkUserMustBeBlocked,
   getSubscriptionConfig,
+  getTrialDaysLeft,
+  buildStripeCheckoutUrl,
   SubscriptionConfig,
 } from './lib/subscriptionService';
 import { Transaction, TransactionType, TransactionCategory } from './types';
@@ -39,6 +41,8 @@ const App: React.FC = () => {
 
   // Controle de Bloqueio por Assinatura (Dia 01)
   const [mustBeBlocked, setMustBeBlocked] = useState(false);
+  const [trialDaysLeft, setTrialDaysLeft] = useState<number | null>(null);
+  const [dismissedTrialBanner, setDismissedTrialBanner] = useState(false);
   const [showNoticeModal, setShowNoticeModal] = useState(false);
   const [showWhatsNew, setShowWhatsNew] = useState(false);
   const [showPaymentSuccessModal, setShowPaymentSuccessModal] = useState(false);
@@ -74,8 +78,11 @@ const App: React.FC = () => {
       return;
     }
 
-    // Se o usuário não estiver bloqueado, checa os avisos amigáveis
+    // Se o usuário não estiver bloqueado, checa os avisos amigáveis e dias de trial
     if (!blocked) {
+      getTrialDaysLeft(targetUser)
+        .then((days) => setTrialDaysLeft(days))
+        .catch(() => setTrialDaysLeft(null));
       try {
         const seenNotice = localStorage.getItem(`cm_sub_notice_seen_${targetUser.id}`);
         if (!seenNotice) {
@@ -282,11 +289,43 @@ const App: React.FC = () => {
         </Routes>
       </HashRouter>
 
+      {/* Barra discreta de aviso nos últimos 5 dias de Trial */}
+      {!mustBeBlocked && !dismissedTrialBanner && trialDaysLeft !== null && trialDaysLeft <= 5 && session && session.user && (
+        <div className="fixed top-2 left-1/2 -translate-x-1/2 z-[90] w-[94%] max-w-xl bg-amber-500/95 backdrop-blur-md text-slate-950 px-3.5 py-2 rounded-xl shadow-lg flex items-center justify-between gap-2 text-xs font-semibold">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="material-symbols-outlined text-base shrink-0">schedule</span>
+            <span className="truncate">
+              Seu teste grátis termina em <strong>{trialDaysLeft} {trialDaysLeft === 1 ? 'dia' : 'dias'}</strong> — Assine por R$ 4,99/mês
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={() => {
+                if (subConfig.stripePaymentLink) {
+                  window.open(buildStripeCheckoutUrl(subConfig.stripePaymentLink, session.user), '_blank');
+                }
+              }}
+              className="px-2.5 py-1 rounded-lg bg-slate-950 text-white text-[11px] font-bold hover:bg-slate-800 transition"
+            >
+              Assinar
+            </button>
+            <button
+              onClick={() => setDismissedTrialBanner(true)}
+              className="p-0.5 rounded-lg hover:bg-black/10 transition"
+              title="Fechar aviso"
+            >
+              <span className="material-symbols-outlined text-sm">close</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Pop-up de Bloqueio Seguro de Assinatura (Dia 01) */}
       {mustBeBlocked && session && session.user && (
         <SubscriptionBlockModal
           user={session.user}
           config={subConfig}
+          transactionsCount={transactions.length}
           onRefreshStatus={() => verifySubscriptionStatus(session.user)}
         />
       )}

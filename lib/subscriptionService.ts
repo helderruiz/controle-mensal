@@ -127,8 +127,8 @@ export async function checkUserMustBeBlocked(user: SupabaseUser | null | undefin
         if (String(myProfile.status || '').trim().toLowerCase() === 'bloqueado') {
           return true;
         }
-        // Se possui plano mensal pago e ainda dentro da validade, LIBERA!
-        if (myProfile.plan === 'MENSAL_4_99' && myProfile.plan_expires_at) {
+        // Se possui plano mensal pago ou trial manual e ainda dentro da validade, LIBERA!
+        if ((myProfile.plan === 'MENSAL_4_99' || myProfile.plan === 'TRIAL') && myProfile.plan_expires_at) {
           const expiresAt = new Date(myProfile.plan_expires_at);
           if (expiresAt > new Date()) {
             return false;
@@ -154,8 +154,8 @@ export async function checkUserMustBeBlocked(user: SupabaseUser | null | undefin
         return true;
       }
 
-      // Se possui plano mensal pago e ainda dentro da validade, LIBERA!
-      if (profile.plan === 'MENSAL_4_99' && profile.plan_expires_at) {
+      // Se possui plano mensal pago ou trial manual e ainda dentro da validade, LIBERA!
+      if ((profile.plan === 'MENSAL_4_99' || profile.plan === 'TRIAL') && profile.plan_expires_at) {
         const expiresAt = new Date(profile.plan_expires_at);
         if (expiresAt > new Date()) {
           return false;
@@ -271,6 +271,78 @@ export async function activateUserSubscription(
     return true;
   } catch (err) {
     console.error('Erro ao ativar assinatura manual:', err);
+    return false;
+  }
+}
+
+/**
+ * 4b. Retorna quantos dias restam do Trial (ou null se não estiver em Trial / for assinante / admin)
+ */
+export async function getTrialDaysLeft(user: SupabaseUser | null | undefined): Promise<number | null> {
+  if (!user || !user.email || isUserAdmin(user)) return null;
+
+  try {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('plan, plan_expires_at, status')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (profile) {
+      if (String(profile.status || '').trim().toLowerCase() === 'bloqueado') return null;
+      if (profile.plan === 'MENSAL_4_99' && profile.plan_expires_at && new Date(profile.plan_expires_at) > new Date()) {
+        return null; // Já é assinante ativo
+      }
+      if (profile.plan === 'TRIAL' && profile.plan_expires_at) {
+        const diff = new Date(profile.plan_expires_at).getTime() - Date.now();
+        return diff > 0 ? Math.max(1, Math.ceil(diff / (1000 * 60 * 60 * 24))) : null;
+      }
+    }
+  } catch {
+    // fallback para created_at
+  }
+
+  if (user.created_at) {
+    const trialEnd = new Date(user.created_at).getTime() + 30 * 24 * 60 * 60 * 1000;
+    const diff = trialEnd - Date.now();
+    if (diff > 0) {
+      return Math.max(1, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+    }
+  }
+
+  return null;
+}
+
+/**
+ * 4c. Colocar ou voltar um usuário para Trial (chamado pelo Admin)
+ */
+export async function setUserToTrial(
+  userId: string,
+  userEmail: string,
+  userName: string,
+  days = 30
+): Promise<boolean> {
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + days);
+
+  try {
+    const { error } = await supabase.from('profiles').upsert({
+      id: userId,
+      email: userEmail,
+      full_name: userName,
+      plan: 'TRIAL',
+      plan_expires_at: expiresAt.toISOString(),
+      status: 'Ativo',
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'id' });
+
+    if (error) {
+      console.error('Falha ao definir usuário como Trial:', error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error('Erro ao definir usuário como Trial:', err);
     return false;
   }
 }
