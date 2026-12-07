@@ -255,9 +255,6 @@ _Gerado pelo app Controle Mensal_`;
             >
               <span className="material-symbols-outlined text-base text-rose-500">picture_as_pdf</span>
               <span>Exportar PDF</span>
-              <span className="inline-flex px-1.5 py-0.2 rounded-full text-[8px] font-black bg-rose-500 text-white uppercase tracking-wider">
-                Novo
-              </span>
             </button>
 
             <button
@@ -267,9 +264,6 @@ _Gerado pelo app Controle Mensal_`;
             >
               <span className="material-symbols-outlined text-base text-emerald-500">share</span>
               <span>WhatsApp</span>
-              <span className="inline-flex px-1.5 py-0.2 rounded-full text-[8px] font-black bg-emerald-600 text-white uppercase tracking-wider">
-                Novo
-              </span>
             </button>
           </div>
 
