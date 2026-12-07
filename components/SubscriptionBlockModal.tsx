@@ -237,6 +237,11 @@ const SubscriptionBlockModal: React.FC<SubscriptionBlockModalProps> = ({
 
         {/* Main Action Buttons: Cartão Stripe & PIX Direto */}
         <div className="mt-6 space-y-3 relative z-10">
+          <p className="text-center text-[11px] font-semibold text-amber-300/90 flex items-center justify-center gap-1.5">
+            <span>⭐</span>
+            <span>Mais de 200 pessoas organizando as finanças todo mês • Liberação imediata</span>
+          </p>
+
           {/* Opção 1: Cartão de Crédito via Stripe */}
           <button
             onClick={handlePaymentClick}

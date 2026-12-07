@@ -65,6 +65,13 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction }
 
   const balance = entries - exits;
 
+  // Insight automático comparando com o mês anterior
+  const prevMonthDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
+  const prevExits = filterByMonth(transactions, prevMonthDate)
+    .filter(t => t.type === TransactionType.EXIT)
+    .reduce((acc, curr) => acc + curr.amount, 0);
+  const exitDiffPct = prevExits > 0 ? Math.round(((exits - prevExits) / prevExits) * 100) : null;
+
   const currentMonthTransactions = showOnlyExits
     ? filteredTransactions
         .filter(t => t.type === TransactionType.EXIT)
@@ -165,6 +172,26 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction }
             <span className="material-symbols-outlined text-base shrink-0 opacity-80">add_circle</span>
           )}
         </button>
+
+        {/* Insight Automático (Comparativo com Mês Anterior) */}
+        {exitDiffPct !== null && (
+          <div className={`px-4 py-2.5 rounded-2xl border text-xs font-medium flex items-center gap-2.5 ${
+            exitDiffPct <= 0
+              ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300'
+              : 'bg-rose-500/10 border-rose-500/25 text-rose-700 dark:text-rose-300'
+          }`}>
+            <span className="text-base shrink-0">💡</span>
+            <span>
+              {exitDiffPct < 0 ? (
+                <>Você gastou <strong>{Math.abs(exitDiffPct)}% menos</strong> este mês comparado ao mês passado!</>
+              ) : exitDiffPct > 0 ? (
+                <>Atenção: seus gastos estão <strong>{exitDiffPct}% acima</strong> do mês passado.</>
+              ) : (
+                <>Seus gastos estão no mesmo ritmo do mês passado.</>
+              )}
+            </span>
+          </div>
+        )}
         <MonthlyGoalCard currentDate={currentDate} balance={balance} />
       </div>
 

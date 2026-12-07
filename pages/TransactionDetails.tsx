@@ -37,6 +37,21 @@ const TransactionDetails: React.FC<TransactionDetailsProps> = ({ onSave, transac
 
   const isEditing = !!id;
 
+  // 3 lançamentos recentes únicos para atalho rápido
+  const recentUnique = React.useMemo(() => {
+    if (isEditing || !transactions.length) return [];
+    const seen = new Set<string>();
+    const list: Transaction[] = [];
+    for (const t of transactions) {
+      const key = (t.description || '').trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      list.push(t);
+      if (list.length >= 3) break;
+    }
+    return list;
+  }, [transactions, isEditing]);
+
   useEffect(() => {
     if (id && transactions.length > 0) {
       const existing = transactions.find(t => t.id === id);
@@ -132,6 +147,32 @@ const TransactionDetails: React.FC<TransactionDetailsProps> = ({ onSave, transac
       </header>
 
       <main className="px-6 py-8 space-y-6">
+        {recentUnique.length > 0 && (
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1 flex items-center gap-1">
+              <span>⚡</span> Repetir recente
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {recentUnique.map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setDesc(item.description);
+                    setVal(item.amount.toString());
+                    setType(item.type);
+                    setCat(item.category);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-blue-500 transition active:scale-95 flex items-center gap-1.5 shadow-sm"
+                >
+                  <span className="truncate max-w-[140px]">{item.description}</span>
+                  <span className="text-[11px] text-slate-400">R$ {item.amount.toFixed(2).replace('.', ',')}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="space-y-1">
           <label className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Descrição</label>
           <div className="relative">
