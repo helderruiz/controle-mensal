@@ -75,6 +75,28 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction }
   const currentYear = currentDate.getFullYear();
   const availableYears = Array.from({ length: 7 }, (_, i) => currentYear - 3 + i);
 
+  // Calcular sequência de dias (Streak) com lançamentos
+  const { streakDays, hasLoggedToday } = React.useMemo(() => {
+    const dateSet = new Set(
+      transactions.map(t => (t.date || '').slice(0, 10)).filter(Boolean)
+    );
+    const todayStr = formatDateToYYYYMMDD(today);
+    const loggedToday = dateSet.has(todayStr);
+
+    let count = 0;
+    const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    if (!loggedToday) {
+      cursor.setDate(cursor.getDate() - 1);
+    }
+
+    while (dateSet.has(formatDateToYYYYMMDD(cursor))) {
+      count++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+
+    return { streakDays: count, hasLoggedToday: loggedToday };
+  }, [transactions]);
+
   return (
     <div className="pb-24 relative">
       <header className="ios-gradient pt-12 pb-20 px-6 rounded-b-[40px] shadow-lg">
@@ -118,6 +140,31 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction }
           <SummaryCard label="Entradas" value={entries} color="text-emerald-600 dark:text-emerald-400" icon="trending_up" />
           <SummaryCard label="Saídas" value={exits} color="text-rose-600 dark:text-rose-400" icon="trending_down" />
         </div>
+
+        {/* Selinho de Sequência de Dias (Streak) / Lembrete Diário */}
+        <button
+          type="button"
+          onClick={() => navigate('/transactions')}
+          className={`w-full flex items-center justify-between px-4 py-2.5 rounded-2xl border text-xs font-semibold transition active:scale-[0.99] ${
+            hasLoggedToday && streakDays > 0
+              ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
+              : 'bg-blue-500/10 border-blue-500/25 text-blue-700 dark:text-blue-300 hover:bg-blue-500/15'
+          }`}
+        >
+          <span className="flex items-center gap-2 truncate">
+            <span className="text-base shrink-0">{streakDays > 0 ? '🔥' : '📝'}</span>
+            <span className="truncate">
+              {streakDays > 0 && hasLoggedToday
+                ? `${streakDays} ${streakDays === 1 ? 'dia seguido' : 'dias seguidos'} organizando seus gastos`
+                : streakDays > 0
+                ? `${streakDays} ${streakDays === 1 ? 'dia seguido' : 'dias seguidos'} • Lance hoje para manter!`
+                : 'Comece sua sequência hoje! Toque para lançar'}
+            </span>
+          </span>
+          {!hasLoggedToday && (
+            <span className="material-symbols-outlined text-base shrink-0 opacity-80">add_circle</span>
+          )}
+        </button>
         <MonthlyGoalCard currentDate={currentDate} balance={balance} />
       </div>
 
