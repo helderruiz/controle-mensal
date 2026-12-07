@@ -11,6 +11,8 @@ const Signup: React.FC = () => {
   const refCode = searchParams.get('ref') || '';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [whatsappMarketingConsent, setWhatsappMarketingConsent] = useState(false);
   const [pass, setPass] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -29,6 +31,23 @@ const Signup: React.FC = () => {
       return;
     }
 
+    const phoneDigits = phone.replace(/\D/g, '');
+    let phoneWithCountryCode = phoneDigits;
+    if (phone && !phone.trim().startsWith('+') && !phoneDigits.startsWith('55')) {
+      phoneWithCountryCode = `55${phoneDigits}`;
+    }
+    const normalizedPhone = phone ? `+${phoneWithCountryCode}` : '';
+
+    if (phone && !/^\+[1-9]\d{7,14}$/.test(normalizedPhone)) {
+      setError('Informe um telefone válido com código do país. Exemplo: +55 11 99999-9999.');
+      return;
+    }
+
+    if (whatsappMarketingConsent && !normalizedPhone) {
+      setError('Informe seu telefone para autorizar o recebimento de ofertas pelo WhatsApp.');
+      return;
+    }
+
     setLoading(true);
 
     const { error } = await supabase.auth.signUp({
@@ -37,7 +56,9 @@ const Signup: React.FC = () => {
       options: {
         data: { 
           full_name: name,
-          referred_by: refCode || undefined
+          referred_by: refCode || undefined,
+          phone: normalizedPhone || null,
+          whatsapp_marketing_consent: whatsappMarketingConsent,
         },
       },
     });
@@ -98,6 +119,32 @@ const Signup: React.FC = () => {
             placeholder="seuemail@exemplo.com"
             required
           />
+
+          <FormField
+            label="Telefone / WhatsApp"
+            icon="phone"
+            type="tel"
+            value={phone}
+            onChange={e => setPhone(e.target.value)}
+            placeholder="+55 (11) 99999-9999"
+            autoComplete="tel"
+          />
+
+          <label className="flex items-start gap-3 rounded-xl border border-slate-200 dark:border-white/10 p-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed cursor-pointer">
+            <input
+              type="checkbox"
+              checked={whatsappMarketingConsent}
+              onChange={e => setWhatsappMarketingConsent(e.target.checked)}
+              className="mt-1 h-4 w-4 shrink-0 accent-blue-600"
+            />
+            <span>Aceito receber pelo WhatsApp uma oferta promocional relacionada à assinatura caso meu período de teste termine ou meu acesso seja bloqueado. Posso cancelar quando quiser.</span>
+          </label>
+          <p className="-mt-4 px-3 text-xs text-slate-500 dark:text-slate-400">
+            Saiba como usamos seus dados na{' '}
+            <a href="/politic_privacity.html" target="_blank" rel="noreferrer" className="text-primary dark:text-blue-400 underline">
+              Política de Privacidade
+            </a>.
+          </p>
 
           <FormField
             label="Senha"

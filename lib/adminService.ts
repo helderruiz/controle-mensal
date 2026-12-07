@@ -8,6 +8,8 @@ export interface AdminUser {
   id: string;
   name: string;
   email: string;
+  phone?: string | null;
+  whatsappMarketingConsent?: boolean;
   role: 'ADMIN' | 'CLIENT' | 'PROFESSIONAL';
   plan: string;
   planSubtitle?: string;
@@ -365,6 +367,8 @@ export async function getUsersList(search = ''): Promise<{ users: AdminUser[]; i
           id: item.id,
           name: item.full_name || item.email?.split('@')[0] || 'Usuário',
           email: item.email || '',
+          phone: item.phone || null,
+          whatsappMarketingConsent: Boolean(item.whatsapp_marketing_consent),
           role: item.role || (item.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() ? 'ADMIN' : 'CLIENT'),
           plan: formatDate(item.created_at),
           planSubtitle: computed.planSubtitle,
@@ -377,7 +381,11 @@ export async function getUsersList(search = ''): Promise<{ users: AdminUser[]; i
 
       if (search.trim()) {
         const s = search.toLowerCase();
-        mapped = mapped.filter(u => u.name.toLowerCase().includes(s) || u.email.toLowerCase().includes(s));
+        mapped = mapped.filter(u =>
+          u.name.toLowerCase().includes(s)
+          || u.email.toLowerCase().includes(s)
+          || (u.phone || '').toLowerCase().includes(s)
+        );
       }
 
       return { users: mapped, isLive: true, totalCount: total };
@@ -387,7 +395,7 @@ export async function getUsersList(search = ''): Promise<{ users: AdminUser[]; i
     let query = supabase.from('profiles').select('*').order('created_at', { ascending: false });
 
     if (search.trim()) {
-      query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%`);
+      query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`);
     }
 
     const { data, error } = await query;
@@ -399,6 +407,8 @@ export async function getUsersList(search = ''): Promise<{ users: AdminUser[]; i
           id: item.id,
           name: item.full_name || item.email?.split('@')[0] || 'Usuário',
           email: item.email || '',
+          phone: item.phone || null,
+          whatsappMarketingConsent: Boolean(item.whatsapp_marketing_consent),
           role: item.role || (item.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() ? 'ADMIN' : 'CLIENT'),
           plan: formatDate(item.created_at),
           planSubtitle: computed.planSubtitle,

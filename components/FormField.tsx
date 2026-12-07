@@ -9,6 +9,7 @@ interface FormFieldProps {
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   placeholder?: string;
   required?: boolean;
+  autoComplete?: string;
   /** Slot extra no lado direito do input (ex: botão de ver senha) */
   rightSlot?: React.ReactNode;
 }
@@ -21,6 +22,7 @@ const FormField: React.FC<FormFieldProps> = ({
   onChange,
   placeholder,
   required = false,
+  autoComplete,
   rightSlot,
 }) => (
   <div className="space-y-1.5">
@@ -38,6 +40,7 @@ const FormField: React.FC<FormFieldProps> = ({
         className="w-full pl-12 pr-4 py-4 bg-slate-100 dark:bg-white/5 border-none rounded-2xl focus:ring-2 focus:ring-primary/20 transition-all dark:text-white"
         placeholder={placeholder}
         type={type}
+        autoComplete={autoComplete}
       />
       {rightSlot && (
         <div className="absolute right-4 top-1/2 -translate-y-1/2">

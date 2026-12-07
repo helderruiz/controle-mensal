@@ -17,8 +17,6 @@ import AdminSubscriptions from './pages/admin/AdminSubscriptions';
 import AdminLogin from './pages/admin/AdminLogin';
 import AdminGuard from './pages/admin/AdminGuard';
 import SubscriptionBlockModal from './components/SubscriptionBlockModal';
-import SubscriptionNoticeModal from './components/SubscriptionNoticeModal';
-import WhatsNewModal from './components/WhatsNewModal';
 import PaymentSuccessModal from './components/PaymentSuccessModal';
 import PWAInstallModal from './components/PWAInstallModal';
 import { recordAccessLog } from './lib/accessLogger';
@@ -43,8 +41,6 @@ const App: React.FC = () => {
   const [mustBeBlocked, setMustBeBlocked] = useState(false);
   const [trialDaysLeft, setTrialDaysLeft] = useState<number | null>(null);
   const [dismissedTrialBanner, setDismissedTrialBanner] = useState(false);
-  const [showNoticeModal, setShowNoticeModal] = useState(false);
-  const [showWhatsNew, setShowWhatsNew] = useState(false);
   const [showPaymentSuccessModal, setShowPaymentSuccessModal] = useState(false);
   const [subConfig, setSubConfig] = useState<SubscriptionConfig>({
     blockActive: false,
@@ -58,7 +54,6 @@ const App: React.FC = () => {
     const targetUser = user || (session ? (session as Session).user : null);
     if (!targetUser) {
       setMustBeBlocked(false);
-      setShowNoticeModal(false);
       return;
     }
     let blocked: boolean;
@@ -78,23 +73,13 @@ const App: React.FC = () => {
       return;
     }
 
-    // Se o usuário não estiver bloqueado, checa os avisos amigáveis e dias de trial
+    // Atualiza os dias restantes do trial para o banner discreto de assinatura.
     if (!blocked) {
       getTrialDaysLeft(targetUser)
         .then((days) => setTrialDaysLeft(days))
         .catch(() => setTrialDaysLeft(null));
-      try {
-        const seenNotice = localStorage.getItem(`cm_sub_notice_seen_${targetUser.id}`);
-        if (!seenNotice) {
-          setShowNoticeModal(true);
-        } else {
-          // Se já viu o aviso de cobrança (ou quando fechar), verifica se já viu o modal de novidades
-          const seenWhatsNew = localStorage.getItem(`cm_whats_new_v42_${targetUser.id}`);
-          if (!seenWhatsNew) {
-            setShowWhatsNew(true);
-          }
-        }
-      } catch {}
+    } else {
+      setTrialDaysLeft(null);
     }
   };
 
@@ -313,7 +298,7 @@ const App: React.FC = () => {
           <Route path="/admin/subscriptions" element={<AdminGuard session={session}><AdminSubscriptions /></AdminGuard>} />
 
           <Route element={isAuthenticated ? <Layout /> : <Navigate to="/login" replace />}>
-            <Route index element={<Dashboard transactions={transactions} deleteTransaction={deleteTransaction} />} />
+            <Route index element={<Dashboard transactions={transactions} deleteTransaction={deleteTransaction} showPhoneReminder={!mustBeBlocked} />} />
             <Route path="/reports" element={<Reports transactions={transactions} />} />
             <Route path="/transactions" element={<Transactions transactions={transactions} deleteTransaction={(id, deleteSeries) => deleteTransaction(id, deleteSeries)} />} />
             <Route path="/profile" element={<Profile session={session as Session} />} />
@@ -369,37 +354,6 @@ const App: React.FC = () => {
         />
       )}
 
-      {/* Aviso Prévio Amigável de Assinatura (Aparece 1 única vez para cada usuário não bloqueado) */}
-      {!mustBeBlocked && showNoticeModal && session && session.user && (
-        <SubscriptionNoticeModal
-          user={session.user}
-          onDismiss={() => {
-            setShowNoticeModal(false);
-            try {
-              localStorage.setItem(`cm_sub_notice_seen_${session.user.id}`, 'true');
-              // Ao fechar o aviso prévio, checa se precisa exibir as novidades
-              const seenWhatsNew = localStorage.getItem(`cm_whats_new_v42_${session.user.id}`);
-              if (!seenWhatsNew) {
-                setShowWhatsNew(true);
-              }
-            } catch {}
-          }}
-        />
-      )}
-
-      {/* Pop-up de Novidades da Versão 4.2 (Aparece 1 única vez por usuário) */}
-      {!mustBeBlocked && !showNoticeModal && showWhatsNew && session && session.user && (
-        <WhatsNewModal
-          isOpen={showWhatsNew}
-          onClose={() => {
-            setShowWhatsNew(false);
-            try {
-              localStorage.setItem(`cm_whats_new_v42_${session.user.id}`, 'true');
-            } catch {}
-          }}
-        />
-      )}
-      {/* Modal Moderno de Confirmação de Pagamento */}
       {showPaymentSuccessModal && (
         <PaymentSuccessModal
           isOpen={showPaymentSuccessModal}

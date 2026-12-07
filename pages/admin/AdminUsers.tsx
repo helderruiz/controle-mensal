@@ -418,6 +418,14 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
                       <p className="text-xs text-slate-400 mt-0.5 font-mono">
                         {user.email}
                       </p>
+                      <p className="text-xs text-slate-300 mt-1">
+                        WhatsApp: {user.phone || 'não informado'}
+                        {user.phone && (
+                          <span className={`ml-2 text-[10px] font-semibold ${user.whatsappMarketingConsent ? 'text-emerald-400' : 'text-slate-500'}`}>
+                            {user.whatsappMarketingConsent ? 'Aceitou ofertas' : 'Sem autorização'}
+                          </span>
+                        )}
+                      </p>
                     </td>
 
                     {/* TIPO */}
@@ -477,6 +485,19 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
                             <span className="material-symbols-outlined text-lg">
                               mail
                             </span>
+                          </a>
+                        )}
+
+                        {user.status === 'Bloqueado' && user.phone && user.whatsappMarketingConsent && (
+                          <a
+                            href={`https://wa.me/${user.phone.replace(/\D/g, '')}?text=${encodeURIComponent(`Olá, ${user.name.split(' ')[0]}! Temos uma condição especial para você voltar a usar o Controle Mensal. Acesse https://controle-mensal.vercel.app para conferir.`)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-8 h-8 rounded-lg flex items-center justify-center text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 transition"
+                            title={`Abrir WhatsApp de ${user.name}; autorizou receber ofertas`}
+                            aria-label={`Abrir WhatsApp de ${user.name}`}
+                          >
+                            <span className="material-symbols-outlined text-lg">chat</span>
                           </a>
                         )}
 

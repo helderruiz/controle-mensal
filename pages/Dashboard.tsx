@@ -5,10 +5,12 @@ import { filterByMonth, formatBRL, formatDateToYYYYMMDD, parseDateSafe } from '.
 import SummaryCard from '../components/SummaryCard';
 import TransactionItem from '../components/TransactionItem';
 import MonthlyGoalCard from '../components/MonthlyGoalCard';
+import ContactUpdatePrompt from '../components/ContactUpdatePrompt';
 
 interface DashboardProps {
   transactions: Transaction[];
   deleteTransaction: (id: string, deleteSeries?: boolean) => void;
+  showPhoneReminder?: boolean;
 }
 
 const months = [
@@ -16,7 +18,7 @@ const months = [
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
 ];
 
-const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction }) => {
+const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, showPhoneReminder = true }) => {
   const navigate = useNavigate();
   const today = new Date();
   
@@ -193,6 +195,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction }
           </div>
         )}
         <MonthlyGoalCard currentDate={currentDate} balance={balance} />
+        {showPhoneReminder && <ContactUpdatePrompt />}
       </div>
 
       <section className="mt-8 px-6">

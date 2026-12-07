@@ -3,6 +3,7 @@ import { User as SupabaseUser } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { SubscriptionConfig, buildStripeCheckoutUrl } from '../lib/subscriptionService';
 import pixLogo from '../img/pix-logo.png';
+import WhatsAppContactEditor from './WhatsAppContactEditor';
 
 interface SubscriptionBlockModalProps {
   user: SupabaseUser;
@@ -22,8 +23,24 @@ const SubscriptionBlockModal: React.FC<SubscriptionBlockModalProps> = ({
   const [whatsAppFeedback, setWhatsAppFeedback] = useState('');
   const [checkAttempts, setCheckAttempts] = useState(0);
   const [showHelpNotice, setShowHelpNotice] = useState(false);
+  const [showContactEditor, setShowContactEditor] = useState(false);
+  const [contactSaved, setContactSaved] = useState(false);
+  const [bonusClaimed, setBonusClaimed] = useState(false);
   const refreshStatusRef = useRef(onRefreshStatus);
   refreshStatusRef.current = onRefreshStatus;
+
+  useEffect(() => {
+    let active = true;
+    void supabase
+      .from('profiles')
+      .select('blocked_contact_bonus_claimed_at')
+      .eq('id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active) setBonusClaimed(Boolean(data?.blocked_contact_bonus_claimed_at));
+      });
+    return () => { active = false; };
+  }, [user.id]);
 
   const pixKey = config.pixKey || '8c9b8ea3-1550-4159-a2e7-59947cf6a5f4';
 
@@ -339,6 +356,29 @@ const SubscriptionBlockModal: React.FC<SubscriptionBlockModalProps> = ({
           )}
         </div>
 
+        <div className="mt-4 relative z-10 text-center">
+          {contactSaved ? (
+            <p role="status" className="text-xs text-emerald-300">
+              {bonusClaimed ? 'Cadastro atualizado. Seus 7 dias grátis foram liberados!' : 'Seu cadastro foi atualizado.'}
+            </p>
+          ) : (
+            <div className="mx-auto max-w-sm rounded-2xl border border-amber-400/20 bg-amber-400/5 px-4 py-3">
+              {!bonusClaimed && (
+                <p className="text-xs text-amber-200 leading-relaxed mb-2">
+                  Atualize seu telefone e ganhe <strong>7 dias grátis</strong> para testar as novas funcionalidades.
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowContactEditor(true)}
+                className="text-xs font-bold text-amber-300 hover:text-amber-200 underline underline-offset-4 transition"
+              >
+                {bonusClaimed ? 'Atualizar telefone / WhatsApp' : 'Atualizar cadastro e ganhar 7 dias'}
+              </button>
+            </div>
+          )}
+        </div>
+
         {/* Support & Logout footer */}
         <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-slate-400 relative z-10">
           <button
@@ -358,6 +398,27 @@ const SubscriptionBlockModal: React.FC<SubscriptionBlockModalProps> = ({
           </button>
         </div>
       </div>
+
+      {showContactEditor && (
+        <div className="fixed inset-0 z-[1100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0b132b] p-5 text-white shadow-2xl">
+            <h3 className="text-lg font-bold mb-4">Atualizar cadastro</h3>
+            <WhatsAppContactEditor
+              dark
+              blockedBonus
+              onCancel={() => setShowContactEditor(false)}
+              onSaved={(_phone, _consent, bonusGranted) => {
+                setShowContactEditor(false);
+                setContactSaved(true);
+                if (bonusGranted) {
+                  setBonusClaimed(true);
+                  void onRefreshStatus();
+                }
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

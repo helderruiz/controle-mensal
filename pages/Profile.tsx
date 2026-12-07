@@ -1,10 +1,11 @@
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { isUserAdmin } from '../lib/adminService';
 import ReferralCard from '../components/ReferralCard';
+import WhatsAppContactEditor from '../components/WhatsAppContactEditor';
 
 interface ProfileProps {
   session: Session;
@@ -12,8 +13,33 @@ interface ProfileProps {
 
 const Profile: React.FC<ProfileProps> = ({ session }) => {
   const user = session.user;
+  const [phone, setPhone] = useState<string | null>(null);
+  const [marketingConsent, setMarketingConsent] = useState(false);
+  const [editingContact, setEditingContact] = useState(false);
   const fullName = user.user_metadata?.full_name || 'Usuário';
   const email = user.email || '';
+
+  useEffect(() => {
+    let active = true;
+    void supabase
+      .from('profiles')
+      .select('phone, whatsapp_marketing_consent')
+      .eq('id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active) {
+          setPhone(data?.phone || null);
+          setMarketingConsent(Boolean(data?.whatsapp_marketing_consent));
+        }
+      });
+    return () => { active = false; };
+  }, [user.id]);
+
+  const handleContactSaved = (savedPhone: string | null, consent: boolean) => {
+    setPhone(savedPhone);
+    setMarketingConsent(consent);
+    setEditingContact(false);
+  };
   const initials = fullName
     .split(' ')
     .slice(0, 2)
@@ -78,6 +104,41 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
               <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{email}</p>
             </div>
           </div>
+        </div>
+
+        <div className="bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-sm border border-slate-100 dark:border-white/5">
+          {editingContact ? (
+            <>
+              <h3 className="text-sm font-bold text-slate-800 dark:text-white mb-3">Atualizar cadastro</h3>
+              <WhatsAppContactEditor
+                onCancel={() => setEditingContact(false)}
+                onSaved={handleContactSaved}
+              />
+            </>
+          ) : (
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-slate-800 dark:text-white">Telefone / WhatsApp</h3>
+                {phone ? (
+                  <>
+                    <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{phone}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      {marketingConsent ? 'Autorização para uma oferta promocional relacionada à assinatura ativa.' : 'Sem autorização para receber ofertas.'}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Complete seu cadastro para adicionar um telefone.</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingContact(true)}
+                className="shrink-0 rounded-xl bg-blue-500/10 px-3 py-2 text-xs font-bold text-primary hover:bg-blue-500/15 dark:text-blue-300"
+              >
+                {phone ? 'Editar' : 'Atualizar cadastro'}
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Card de Instalar Aplicativo (quando acessado via navegador web) */}
