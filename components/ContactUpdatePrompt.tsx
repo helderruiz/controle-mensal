@@ -30,7 +30,7 @@ const ContactUpdatePrompt: React.FC = () => {
       </p>
       <button
         type="button"
-        onClick={() => navigate('/profile')}
+        onClick={() => navigate('/profile', { state: { highlightWhatsAppContact: true } })}
         className="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-bold text-primary hover:bg-blue-500/10 dark:text-blue-300"
       >
         Atualizar

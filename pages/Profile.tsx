@@ -1,6 +1,6 @@
 
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { isUserAdmin } from '../lib/adminService';
@@ -13,9 +13,13 @@ interface ProfileProps {
 
 const Profile: React.FC<ProfileProps> = ({ session }) => {
   const user = session.user;
+  const location = useLocation();
+  const contactCardRef = useRef<HTMLDivElement>(null);
   const [phone, setPhone] = useState<string | null>(null);
+  const [contactLoaded, setContactLoaded] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [editingContact, setEditingContact] = useState(false);
+  const [highlightContact, setHighlightContact] = useState(false);
   const fullName = user.user_metadata?.full_name || 'Usuário';
   const email = user.email || '';
 
@@ -30,15 +34,30 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
         if (active) {
           setPhone(data?.phone || null);
           setMarketingConsent(Boolean(data?.whatsapp_marketing_consent));
+          setContactLoaded(true);
         }
       });
     return () => { active = false; };
   }, [user.id]);
 
+  useEffect(() => {
+    const routeState = location.state as { highlightWhatsAppContact?: boolean } | null;
+    if (!contactLoaded || phone || !routeState?.highlightWhatsAppContact) return;
+
+    setHighlightContact(true);
+    window.requestAnimationFrame(() => {
+      contactCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    const timeout = window.setTimeout(() => setHighlightContact(false), 6500);
+    return () => window.clearTimeout(timeout);
+  }, [contactLoaded, location.state, phone]);
+
   const handleContactSaved = (savedPhone: string | null, consent: boolean) => {
     setPhone(savedPhone);
     setMarketingConsent(consent);
     setEditingContact(false);
+    setHighlightContact(false);
+    window.dispatchEvent(new CustomEvent('whatsapp-contact-updated', { detail: { phone: savedPhone } }));
   };
   const initials = fullName
     .split(' ')
@@ -106,7 +125,15 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-sm border border-slate-100 dark:border-white/5">
+        <div
+          ref={contactCardRef}
+          className={`relative bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-sm border border-slate-100 dark:border-white/5 transition-all ${highlightContact ? 'ring-2 ring-blue-400 shadow-xl shadow-blue-500/20 animate-pulse' : ''}`}
+        >
+          {highlightContact && !phone && !editingContact && (
+            <span className="absolute -top-3 right-4 rounded-full bg-blue-600 px-3 py-1 text-[11px] font-bold text-white shadow-lg animate-bounce">
+              Atualize aqui
+            </span>
+          )}
           {editingContact ? (
             <>
               <h3 className="text-sm font-bold text-slate-800 dark:text-white mb-3">Atualizar cadastro</h3>

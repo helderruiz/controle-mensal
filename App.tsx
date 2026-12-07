@@ -297,7 +297,7 @@ const App: React.FC = () => {
           <Route path="/admin/users" element={<AdminGuard session={session}><AdminUsers /></AdminGuard>} />
           <Route path="/admin/subscriptions" element={<AdminGuard session={session}><AdminSubscriptions /></AdminGuard>} />
 
-          <Route element={isAuthenticated ? <Layout /> : <Navigate to="/login" replace />}>
+          <Route element={isAuthenticated ? <Layout showPhoneReminder={!mustBeBlocked} /> : <Navigate to="/login" replace />}>
             <Route index element={<Dashboard transactions={transactions} deleteTransaction={deleteTransaction} showPhoneReminder={!mustBeBlocked} />} />
             <Route path="/reports" element={<Reports transactions={transactions} />} />
             <Route path="/transactions" element={<Transactions transactions={transactions} deleteTransaction={(id, deleteSeries) => deleteTransaction(id, deleteSeries)} />} />
