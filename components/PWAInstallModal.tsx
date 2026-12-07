@@ -205,11 +205,14 @@ export const PWAInstallModal: React.FC = () => {
           <div className="bg-white/5 border border-white/10 rounded-2xl p-4 text-left space-y-3">
             <p className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
               <span className="material-symbols-outlined text-base">phone_iphone</span>
-              Como instalar no iPhone:
+              Como adicionar à tela inicial do iPhone:
+            </p>
+            <p className="text-xs text-slate-200 leading-relaxed">
+              No iPhone, não é só tocar em “Instalar”: abra este link no <strong>Safari</strong> e siga os passos abaixo.
             </p>
             <ol className="text-xs text-slate-200 space-y-2 list-decimal list-inside leading-relaxed">
               <li>
-                Toque no botão <strong>Compartilhar</strong> (ícone <span className="material-symbols-outlined text-sm align-middle text-primary">ios_share</span> no rodapé do Safari).
+                No Safari, toque em <strong>Compartilhar</strong> (ícone <span className="material-symbols-outlined text-sm align-middle text-primary">ios_share</span>).
               </li>
               <li>
                 Role para baixo e selecione <strong>&quot;Adicionar à Tela de Início&quot;</strong> (<span className="material-symbols-outlined text-sm align-middle">add_box</span>).
