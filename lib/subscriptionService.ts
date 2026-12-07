@@ -340,6 +340,13 @@ export async function setUserToTrial(
       console.error('Falha ao definir usuário como Trial:', error);
       return false;
     }
+
+    // Remove assinaturas ativas desse usuário para ele sair da aba Assinantes e do MRR
+    await supabase
+      .from('subscriptions')
+      .delete()
+      .eq('user_id', userId);
+
     return true;
   } catch (err) {
     console.error('Erro ao definir usuário como Trial:', err);
