@@ -24,7 +24,7 @@ const FormField: React.FC<FormFieldProps> = ({
   rightSlot,
 }) => (
   <div className="space-y-1.5">
-    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">
+    <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-widest ml-1">
       {label}
     </label>
     <div className="relative group">

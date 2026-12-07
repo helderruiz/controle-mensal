@@ -26,7 +26,7 @@ const Layout: React.FC = () => {
             to={item.to}
             end={item.to === '/'}
             className={({ isActive }) =>
-              `flex flex-col items-center space-y-1 transition-colors ${isActive ? 'text-primary' : 'text-slate-400 dark:text-slate-500'}`
+              `flex flex-col items-center space-y-1 transition-colors ${isActive ? 'text-primary' : 'text-slate-600 dark:text-slate-300'}`
             }
           >
             <span className="material-symbols-outlined">{item.icon}</span>
@@ -37,6 +37,7 @@ const Layout: React.FC = () => {
         {/* Botão central de nova transação */}
         <div className="-mt-8">
           <button
+            aria-label="Nova transação"
             onClick={() => navigate('/transaction/new')}
             className="ios-gradient p-4 rounded-full shadow-lg border-4 border-background-light dark:border-background-dark text-white active:scale-95 transition-transform"
           >
@@ -50,7 +51,7 @@ const Layout: React.FC = () => {
             key={item.to}
             to={item.to}
             className={({ isActive }) =>
-              `flex flex-col items-center space-y-1 transition-colors ${isActive ? 'text-primary' : 'text-slate-400 dark:text-slate-500'}`
+              `flex flex-col items-center space-y-1 transition-colors ${isActive ? 'text-primary' : 'text-slate-600 dark:text-slate-300'}`
             }
           >
             <span className="material-symbols-outlined">{item.icon}</span>
@@ -61,6 +62,7 @@ const Layout: React.FC = () => {
 
       {/* Light/Dark mode toggle refined */}
       <button
+        aria-label="Alternar modo claro e escuro"
         className="fixed top-3 right-3 bg-white/10 backdrop-blur-md w-9 h-9 flex items-center justify-center rounded-full text-white/90 shadow-sm z-50 active:scale-90 transition-all border border-white/10"
         onClick={() => document.documentElement.classList.toggle('dark')}
       >

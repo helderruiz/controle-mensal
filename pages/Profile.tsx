@@ -67,14 +67,14 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
         {/* Card de Informações */}
         <div className="bg-white dark:bg-slate-800 rounded-3xl overflow-hidden shadow-sm border border-slate-100 dark:border-white/5">
           <div className="px-6 py-4 border-b border-slate-100 dark:border-white/5">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Conta</p>
+            <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-widest">Conta</p>
           </div>
           <div className="px-6 py-4 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center">
               <span className="material-symbols-outlined text-primary text-lg">mail</span>
             </div>
             <div>
-              <p className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">E-mail</p>
+              <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium uppercase tracking-wider">E-mail</p>
               <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{email}</p>
             </div>
           </div>

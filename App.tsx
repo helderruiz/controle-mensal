@@ -69,7 +69,7 @@ const App: React.FC = () => {
       try {
         setSubConfig(await getSubscriptionConfig());
       } catch (configError) {
-        console.error('Falha ao carregar configuraÃ§Ã£o de assinatura:', configError);
+        console.error('Falha ao carregar configuração de assinatura:', configError);
       }
     } catch (error) {
       // A temporary network failure while returning from WhatsApp must not
@@ -249,9 +249,9 @@ const App: React.FC = () => {
     }));
   };
 
-  // Revalida o bloqueio manual enquanto a sessÃ£o estiver aberta. Sem isso,
-  // a verificaÃ§Ã£o feita no login fica desatualizada quando o admin bloqueia
-  // uma conta que jÃ¡ estÃ¡ usando o aplicativo.
+  // Revalida o bloqueio manual enquanto a sessão estiver aberta. Sem isso,
+  // a verificação feita no login fica desatualizada quando o admin bloqueia
+  // uma conta que já está usando o aplicativo.
   useEffect(() => {
     if (!session || !session.user) return;
 
@@ -266,7 +266,7 @@ const App: React.FC = () => {
       )
       .subscribe();
 
-    // Realtime pode estar desabilitado; polling cobre esse caso e reconexÃµes.
+    // Realtime pode estar desabilitado; polling cobre esse caso e reconexões.
     const interval = window.setInterval(() => {
       void verifySubscriptionStatus(currentSession.user);
     }, 15000);

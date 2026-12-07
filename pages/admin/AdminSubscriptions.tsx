@@ -143,7 +143,7 @@ const AdminSubscriptions: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-              InÃ­cio do bloqueio geral
+              Início do bloqueio geral
             </label>
             <input
               type="date"
@@ -152,7 +152,7 @@ const AdminSubscriptions: React.FC = () => {
               className="w-full bg-[#070d1e] border border-[#172445] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500 transition"
             />
             <p className="text-[11px] text-slate-500">
-              Contas antigas sem pagamento serÃ£o bloqueadas nesta data; contas novas mantÃªm 30 dias de teste.
+              Contas antigas sem pagamento serão bloqueadas nesta data; contas novas mantêm 30 dias de teste.
             </p>
           </div>
 

@@ -230,15 +230,15 @@ _Gerado pelo app Controle Mensal_`;
         {/* Cards de resumo */}
         <div className="grid grid-cols-3 gap-3 -mt-2">
           <div className="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-slate-100 dark:border-white/5 text-center">
-            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">Entradas</p>
+            <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">Entradas</p>
             <p className="text-emerald-500 font-black text-xs">R$ {formatBRL(totalEntries)}</p>
           </div>
           <div className="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-slate-100 dark:border-white/5 text-center">
-            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">Saídas</p>
+            <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">Saídas</p>
             <p className="text-rose-500 font-black text-xs">R$ {formatBRL(totalExits)}</p>
           </div>
           <div className="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-slate-100 dark:border-white/5 text-center">
-            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">Saldo</p>
+            <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">Saldo</p>
             <p className={`font-black text-xs ${balance >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
               R$ {formatBRL(balance)}
             </p>
@@ -344,7 +344,7 @@ _Gerado pelo app Controle Mensal_`;
                           <p className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate group-hover:text-primary transition-colors">
                             {cat.name}
                           </p>
-                          <span className="text-[9px] font-semibold text-slate-400 bg-slate-200/60 dark:bg-white/10 px-1.5 py-0.5 rounded-full shrink-0">
+                          <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-200/60 dark:bg-white/10 px-1.5 py-0.5 rounded-full shrink-0">
                             {cat.count} {cat.count === 1 ? 'item' : 'itens'}
                           </span>
                         </div>
@@ -352,13 +352,13 @@ _Gerado pelo app Controle Mensal_`;
                           <div className="w-12 bg-slate-200 dark:bg-white/10 rounded-full h-1 overflow-hidden shrink-0">
                             <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: color }}></div>
                           </div>
-                          <p className="text-[10px] text-slate-400 font-medium">{pct}% do total</p>
+                          <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">{pct}% do total</p>
                         </div>
                       </div>
                       <div className="text-right shrink-0 flex items-center gap-2">
                         <div>
                           <p className="text-xs font-black text-slate-800 dark:text-white">R$ {formatBRL(cat.value)}</p>
-                          <p className="text-[9px] text-primary dark:text-blue-400 font-semibold mt-0.5">ver extrato</p>
+                          <p className="text-[11px] text-primary dark:text-blue-400 font-semibold mt-0.5">ver extrato</p>
                         </div>
                         <span className="material-symbols-outlined text-slate-300 dark:text-slate-600 group-hover:text-primary group-hover:translate-x-0.5 transition-all text-base">
                           chevron_right
@@ -529,11 +529,11 @@ _Gerado pelo app Controle Mensal_`;
                           {item.description}
                         </p>
                         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                          <span className="text-[10px] text-slate-400 font-medium">
+                          <span className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">
                             {formattedDate}
                           </span>
                           {isInstallment && (
-                            <span className="text-[9px] font-bold bg-blue-500/10 text-blue-500 px-1.5 py-0.2 rounded-full">
+                            <span className="text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-300 px-1.5 py-0.2 rounded-full">
                               PARCELADO
                             </span>
                           )}
