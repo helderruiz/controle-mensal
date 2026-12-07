@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import {
   getUsersList,
@@ -13,7 +13,7 @@ const AdminUsers: React.FC = () => {
   const [totalCount, setTotalCount] = useState(118);
   const [isLive, setIsLive] = useState(false);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'Ativo' | 'Bloqueado' | 'Trial'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'Ativo' | 'Bloqueado' | 'Trial' | 'promoPending'>('all');
   const [loading, setLoading] = useState(true);
   const [actionUser, setActionUser] = useState<{ user: AdminUser; action: 'toggle' | 'delete' | 'trial' } | null>(null);
   const [showSqlModal, setShowSqlModal] = useState(false);
@@ -69,6 +69,31 @@ const AdminUsers: React.FC = () => {
     setTotalCount(res.totalCount);
     if (showLoading) setLoading(false);
   };
+
+  const isPromoPending = (user: AdminUser) =>
+    user.status === 'Bloqueado'
+    && Boolean(user.phone)
+    && Boolean(user.whatsappMarketingConsent)
+    && !user.whatsappPromoSentAt;
+
+  const matchesStatusFilter = (user: AdminUser) => {
+    if (statusFilter === 'all') return true;
+    if (statusFilter === 'Trial') return Boolean(user.planSubtitle?.includes('TRIAL'));
+    if (statusFilter === 'promoPending') return isPromoPending(user);
+    return user.status === statusFilter;
+  };
+
+  const handleMarkWhatsAppPromoSent = async (user: AdminUser) => {
+    const { error } = await supabase.rpc('admin_mark_whatsapp_promo_sent', { target_user_id: user.id });
+    if (error) {
+      showToast('Não foi possível registrar o envio. Confira se a migration de controle de ofertas foi aplicada.', 'error');
+      return;
+    }
+    showToast('Oferta registrada como enviada.');
+    loadUsers(false);
+  };
+
+  const promoPendingCount = users.filter(isPromoPending).length;
 
   const handleCopySql = () => {
     const sqlCode = `-- Sincronização direta dos 118 usuários reais do Supabase:
@@ -274,11 +299,7 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
               Gerenciar Usuários
             </h2>
             <span className="text-xs text-slate-400 font-medium">
-              ({users.filter(u => {
-                if (statusFilter === 'all') return true;
-                if (statusFilter === 'Trial') return u.planSubtitle?.includes('TRIAL');
-                return u.status === statusFilter;
-              }).length} exibidos)
+              ({users.filter(matchesStatusFilter).length} exibidos)
             </span>
 
             {/* Abas Rápidas de Filtro */}
@@ -326,6 +347,12 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
                 <span className="w-2 h-2 rounded-full bg-amber-400" />
                 <span>Trial ({users.filter(u => u.planSubtitle?.includes('TRIAL')).length})</span>
               </button>
+              <button
+                onClick={() => setStatusFilter('promoPending')}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${statusFilter === 'promoPending' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' : 'text-slate-400 hover:text-cyan-300'}`}
+              >
+                <span>Oferta pendente ({promoPendingCount})</span>
+              </button>
             </div>
           </div>
 
@@ -349,7 +376,7 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar por nome ou email..."
+                placeholder="Buscar por nome, email ou telefone..."
                 className="w-full sm:w-64 bg-[#070d1e] border border-[#172445] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition"
               />
             </div>
@@ -388,11 +415,7 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
                     <p>Carregando usuários do Supabase...</p>
                   </td>
                 </tr>
-              ) : users.filter(u => {
-                  if (statusFilter === 'all') return true;
-                  if (statusFilter === 'Trial') return u.planSubtitle?.includes('TRIAL');
-                  return u.status === statusFilter;
-                }).length === 0 ? (
+              ) : users.filter(matchesStatusFilter).length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-16 text-center text-slate-400 text-xs">
                     Nenhum usuário encontrado com esse filtro.
@@ -400,11 +423,7 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
                 </tr>
               ) : (
                 users
-                  .filter(u => {
-                    if (statusFilter === 'all') return true;
-                    if (statusFilter === 'Trial') return u.planSubtitle?.includes('TRIAL');
-                    return u.status === statusFilter;
-                  })
+                  .filter(matchesStatusFilter)
                   .map((user) => (
                   <tr
                     key={user.id}
@@ -426,6 +445,11 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
                           </span>
                         )}
                       </p>
+                      {user.whatsappPromoSentAt && (
+                        <p className="text-[10px] text-emerald-400 mt-1">
+                          Oferta enviada em {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(user.whatsappPromoSentAt))}
+                        </p>
+                      )}
                     </td>
 
                     {/* TIPO */}
@@ -488,7 +512,7 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
                           </a>
                         )}
 
-                        {user.status === 'Bloqueado' && user.phone && user.whatsappMarketingConsent && (
+                        {isPromoPending(user) && (
                           <a
                             href={`https://wa.me/${user.phone.replace(/\D/g, '')}?text=${encodeURIComponent(`Olá, ${user.name.split(' ')[0]}! Temos uma condição especial para você voltar a usar o Controle Mensal. Acesse https://controle-mensal.vercel.app para conferir.`)}`}
                             target="_blank"
@@ -499,6 +523,16 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
                           >
                             <span className="material-symbols-outlined text-lg">chat</span>
                           </a>
+                        )}
+                        {isPromoPending(user) && (
+                          <button
+                            onClick={() => handleMarkWhatsAppPromoSent(user)}
+                            className="w-8 h-8 rounded-lg flex items-center justify-center text-cyan-300 bg-cyan-500/10 hover:bg-cyan-500/20 transition"
+                            title="Marcar como enviada depois de enviar pelo WhatsApp"
+                            aria-label={`Marcar oferta enviada para ${user.name}`}
+                          >
+                            <span className="material-symbols-outlined text-lg">mark_email_read</span>
+                          </button>
                         )}
 
                         {/* Ativar Plano R$ 4,99 */}

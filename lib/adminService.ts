@@ -10,6 +10,7 @@ export interface AdminUser {
   email: string;
   phone?: string | null;
   whatsappMarketingConsent?: boolean;
+  whatsappPromoSentAt?: string | null;
   role: 'ADMIN' | 'CLIENT' | 'PROFESSIONAL';
   plan: string;
   planSubtitle?: string;
@@ -369,6 +370,7 @@ export async function getUsersList(search = ''): Promise<{ users: AdminUser[]; i
           email: item.email || '',
           phone: item.phone || null,
           whatsappMarketingConsent: Boolean(item.whatsapp_marketing_consent),
+          whatsappPromoSentAt: item.whatsapp_promo_sent_at || null,
           role: item.role || (item.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() ? 'ADMIN' : 'CLIENT'),
           plan: formatDate(item.created_at),
           planSubtitle: computed.planSubtitle,
@@ -409,6 +411,7 @@ export async function getUsersList(search = ''): Promise<{ users: AdminUser[]; i
           email: item.email || '',
           phone: item.phone || null,
           whatsappMarketingConsent: Boolean(item.whatsapp_marketing_consent),
+          whatsappPromoSentAt: item.whatsapp_promo_sent_at || null,
           role: item.role || (item.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() ? 'ADMIN' : 'CLIENT'),
           plan: formatDate(item.created_at),
           planSubtitle: computed.planSubtitle,
