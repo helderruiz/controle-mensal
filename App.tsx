@@ -347,7 +347,12 @@ const App: React.FC = () => {
             </>
           ) : (
             <>
-              <span className="material-symbols-outlined animate-spin text-blue-600 text-4xl">progress_activity</span>
+              <img
+                src={logo}
+                alt="Controle Financeiro"
+                className="mx-auto h-24 w-24 animate-pulse object-contain"
+              />
+              <span className="material-symbols-outlined mt-3 animate-spin text-blue-600 text-3xl">progress_activity</span>
               <p className="mt-3 text-sm font-medium text-slate-500 dark:text-slate-400">Sincronizando seus lançamentos com segurança…</p>
             </>
           )}
