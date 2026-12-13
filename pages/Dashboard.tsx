@@ -11,6 +11,7 @@ interface DashboardProps {
   transactions: Transaction[];
   deleteTransaction: (id: string, deleteSeries?: boolean) => void;
   showPhoneReminder?: boolean;
+  userName?: string;
 }
 
 const months = [
@@ -18,9 +19,12 @@ const months = [
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
 ];
 
-const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, showPhoneReminder = true }) => {
+const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, showPhoneReminder = true, userName = '' }) => {
   const navigate = useNavigate();
   const today = new Date();
+  const hour = today.getHours();
+  const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+  const firstName = userName.trim().split(/\s+/)[0];
   
   const [currentDate, setCurrentDate] = useState(() => {
     const saved = sessionStorage.getItem('activeMonthDate');
@@ -109,6 +113,9 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
   return (
     <div className="pb-24 relative">
       <header className="ios-gradient pt-12 pb-20 px-6 rounded-b-[40px] shadow-lg">
+        <div className="mb-6 text-white text-xl font-bold font-display">
+          {greeting}{firstName ? `, ${firstName}` : ''}
+        </div>
         <div className="flex items-center justify-between mb-8">
           <button onClick={handlePrevMonth} className="text-white/80 hover:text-white transition-colors p-1">
             <span className="material-symbols-outlined text-3xl">chevron_left</span>
