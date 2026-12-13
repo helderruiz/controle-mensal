@@ -82,7 +82,7 @@ const MonthlyGoalCard: React.FC<MonthlyGoalCardProps> = ({ currentDate, balance 
         {!isEditing && (
           <button
             onClick={handleStartEditing}
-            className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors flex items-center gap-1 bg-primary/10 px-2.5 py-1 rounded-full active:scale-95"
+            className="mr-6 text-xs font-semibold text-primary hover:text-primary/80 transition-colors flex items-center gap-1 bg-primary/10 px-2.5 py-1 rounded-full active:scale-95"
           >
             <span className="material-symbols-outlined text-xs">edit</span>
             <span>{goal > 0 ? 'Alterar' : 'Definir Meta'}</span>

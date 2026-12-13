@@ -42,6 +42,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
   const [exitSortDescending, setExitSortDescending] = useState(true);
   const [showOnlyExits, setShowOnlyExits] = useState(false);
   const [dashboardPreferences, setDashboardPreferences] = useState(DEFAULT_DASHBOARD_PREFERENCES);
+  const [addressCopied, setAddressCopied] = useState(false);
 
   useEffect(() => {
     if (!userId) return;
@@ -62,6 +63,29 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
       console.error('Não foi possível salvar as preferências do painel:', error);
       setDashboardPreferences(previous);
       window.alert('Não foi possível salvar essa preferência. Tente novamente.');
+    }
+  };
+
+  const copyBrowserAddress = async () => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText('https://controle-mensal.vercel.app');
+      } else {
+        const field = document.createElement('textarea');
+        field.value = 'https://controle-mensal.vercel.app';
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand('copy');
+        field.remove();
+        if (!copied) throw new Error('Clipboard unavailable');
+      }
+      setAddressCopied(true);
+      window.setTimeout(() => setAddressCopied(false), 1800);
+    } catch (error) {
+      console.error('Não foi possível copiar o endereço:', error);
+      window.alert('Não foi possível copiar o endereço neste aparelho.');
     }
   };
 
@@ -189,35 +213,32 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
 
         {/* Selinho de Sequência de Dias (Streak) / Lembrete Diário */}
         {dashboardPreferences.browserAccess && (
-          <div className="flex items-center gap-3 rounded-2xl border border-indigo-500/25 bg-indigo-500/10 px-4 py-3 text-indigo-800 dark:text-indigo-200">
-            <span className="material-symbols-outlined shrink-0 text-xl">laptop_mac</span>
-            <a
-              href="https://controle-mensal.vercel.app"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-w-0 flex-1 text-xs font-semibold leading-relaxed"
-            >
-              Acesse também pelo computador ou navegador: <strong className="underline underline-offset-2">controle-mensal.vercel.app</strong>
-            </a>
+          <div className="relative flex items-center rounded-2xl border border-indigo-500/25 bg-indigo-500/10 text-indigo-800 dark:text-indigo-200">
+            <button type="button" onClick={() => { void copyBrowserAddress(); }} title="Copiar endereço do sistema" className="flex min-w-0 flex-1 items-center gap-2 px-3 py-3 pr-8 text-left">
+              <span className="material-symbols-outlined shrink-0 text-lg">{addressCopied ? 'check_circle' : 'content_copy'}</span>
+              <span className="whitespace-nowrap text-[10px] font-semibold leading-none">
+                {addressCopied ? 'Endereço copiado!' : 'Computador: controle-mensal.vercel.app'}
+              </span>
+            </button>
             <button
               type="button"
               aria-label="Fechar aviso de acesso pelo navegador"
               onClick={() => { void hideDashboardCard('browserAccess'); }}
-              className="shrink-0 rounded-full p-1 opacity-70 transition hover:bg-indigo-500/10 hover:opacity-100"
+              className="absolute right-2 top-2 rounded-full p-0.5 opacity-70 transition hover:bg-indigo-500/10 hover:opacity-100"
             >
-              <span className="material-symbols-outlined text-base">close</span>
+              <span className="material-symbols-outlined text-sm leading-none">close</span>
             </button>
           </div>
         )}
 
         {dashboardPreferences.dailyStreak && (
-        <div className={`w-full flex items-center gap-1 rounded-2xl border text-xs font-semibold transition ${
+        <div className={`relative w-full flex items-center rounded-2xl border text-xs font-semibold transition ${
             hasLoggedToday && streakDays > 0
               ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
               : 'bg-blue-500/10 border-blue-500/25 text-blue-700 dark:text-blue-300 hover:bg-blue-500/15'
           }`}
         >
-          <button type="button" onClick={() => navigate('/transactions')} className="flex min-w-0 flex-1 items-center justify-between px-4 py-2.5 text-left">
+          <button type="button" onClick={() => navigate('/transactions')} className="flex min-w-0 flex-1 items-center justify-between px-4 py-2.5 pr-8 text-left">
           <span className="flex items-center gap-2 truncate">
             <span className="text-base shrink-0">{streakDays > 0 ? '🔥' : '📝'}</span>
             <span className="truncate">
@@ -228,19 +249,16 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
                 : 'Comece sua sequência hoje! Toque para lançar'}
             </span>
           </span>
-          {!hasLoggedToday && (
-            <span className="material-symbols-outlined text-base shrink-0 opacity-80">add_circle</span>
-          )}
           </button>
-          <button type="button" aria-label="Ocultar sequência diária" onClick={() => { void hideDashboardCard('dailyStreak'); }} className="shrink-0 rounded-full p-1 opacity-70 hover:bg-black/5 hover:opacity-100">
-            <span className="material-symbols-outlined text-base">close</span>
+          <button type="button" aria-label="Ocultar sequência diária" onClick={() => { void hideDashboardCard('dailyStreak'); }} className="absolute right-2 top-2 rounded-full p-0.5 opacity-70 hover:bg-black/5 hover:opacity-100">
+            <span className="material-symbols-outlined text-sm leading-none">close</span>
           </button>
         </div>
         )}
 
         {/* Insight Automático (Comparativo com Mês Anterior) */}
         {exitDiffPct !== null && dashboardPreferences.spendingInsight && (
-          <div className={`px-4 py-2.5 rounded-2xl border text-xs font-medium flex items-center gap-2.5 ${
+          <div className={`relative px-4 py-2.5 pr-8 rounded-2xl border text-xs font-medium flex items-center gap-2.5 ${
             exitDiffPct <= 0
               ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300'
               : 'bg-rose-500/10 border-rose-500/25 text-rose-700 dark:text-rose-300'
@@ -255,16 +273,16 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
                 <>Seus gastos estão no mesmo ritmo do mês passado.</>
               )}
             </span>
-            <button type="button" aria-label="Ocultar comparação de gastos" onClick={() => { void hideDashboardCard('spendingInsight'); }} className="shrink-0 rounded-full p-1 opacity-70 hover:bg-black/5 hover:opacity-100">
-              <span className="material-symbols-outlined text-base">close</span>
+            <button type="button" aria-label="Ocultar comparação de gastos" onClick={() => { void hideDashboardCard('spendingInsight'); }} className="absolute right-2 top-2 rounded-full p-0.5 opacity-70 hover:bg-black/5 hover:opacity-100">
+              <span className="material-symbols-outlined text-sm leading-none">close</span>
             </button>
           </div>
         )}
         {dashboardPreferences.monthlyGoal && (
           <div className="relative">
             <MonthlyGoalCard currentDate={currentDate} balance={balance} />
-            <button type="button" aria-label="Ocultar meta mensal" onClick={() => { void hideDashboardCard('monthlyGoal'); }} className="absolute right-3 top-3 z-10 rounded-full p-1 text-slate-500 opacity-70 hover:bg-slate-100 hover:opacity-100 dark:text-slate-300 dark:hover:bg-white/10">
-              <span className="material-symbols-outlined text-base">close</span>
+            <button type="button" aria-label="Ocultar meta mensal" onClick={() => { void hideDashboardCard('monthlyGoal'); }} className="absolute right-2 top-2 z-10 rounded-full p-0.5 text-slate-500 opacity-70 hover:bg-slate-100 hover:opacity-100 dark:text-slate-300 dark:hover:bg-white/10">
+              <span className="material-symbols-outlined text-sm leading-none">close</span>
             </button>
           </div>
         )}
