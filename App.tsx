@@ -462,7 +462,11 @@ const App: React.FC = () => {
               alt="Controle Mensal aberto em um computador e em um celular"
               className="mt-4 max-h-36 w-full rounded-2xl bg-slate-50 object-contain dark:bg-slate-800"
             />
-            <p className="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">Agora você pode acessar seu histórico em outros celulares, computadores e navegadores. Basta entrar em sua conta pelo navegador: <strong>controle-mensal.vercel.app</strong> ou pelo aplicativo.</p>
+            <p className="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              Agora você pode acessar seu histórico em outros celulares, computadores e navegadores. Basta entrar em sua conta pelo navegador:
+              <strong className="block">controle-mensal.vercel.app</strong>
+              <span className="block">ou pelo aplicativo.</span>
+            </p>
             <button onClick={() => setTransactionSyncNotice(false)} className="mt-6 w-full rounded-xl bg-blue-600 px-5 py-3 font-bold text-white">Continuar</button>
           </div>
         </div>
