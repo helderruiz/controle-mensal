@@ -6,6 +6,12 @@ import SummaryCard from '../components/SummaryCard';
 import TransactionItem from '../components/TransactionItem';
 import MonthlyGoalCard from '../components/MonthlyGoalCard';
 import ContactUpdatePrompt from '../components/ContactUpdatePrompt';
+import {
+  DashboardPreferences,
+  DEFAULT_DASHBOARD_PREFERENCES,
+  getDashboardPreferences,
+  saveDashboardPreferences,
+} from '../lib/dashboardPreferences';
 
 interface DashboardProps {
   transactions: Transaction[];
@@ -35,14 +41,29 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
   const [showMonthPicker, setShowMonthPicker] = useState(false);
   const [exitSortDescending, setExitSortDescending] = useState(true);
   const [showOnlyExits, setShowOnlyExits] = useState(false);
-  const browserNoticeKey = userId ? `browser_access_notice_dismissed_${userId}` : '';
-  const [showBrowserAccessNotice, setShowBrowserAccessNotice] = useState(() =>
-    !browserNoticeKey || localStorage.getItem(browserNoticeKey) !== 'true'
-  );
+  const [dashboardPreferences, setDashboardPreferences] = useState(DEFAULT_DASHBOARD_PREFERENCES);
 
   useEffect(() => {
-    setShowBrowserAccessNotice(!browserNoticeKey || localStorage.getItem(browserNoticeKey) !== 'true');
-  }, [browserNoticeKey]);
+    if (!userId) return;
+    let active = true;
+    void getDashboardPreferences(userId)
+      .then(preferences => { if (active) setDashboardPreferences(preferences); })
+      .catch(error => console.error('Não foi possível carregar as preferências do painel:', error));
+    return () => { active = false; };
+  }, [userId]);
+
+  const hideDashboardCard = async (key: keyof DashboardPreferences) => {
+    const previous = dashboardPreferences;
+    const updated = { ...previous, [key]: false };
+    setDashboardPreferences(updated);
+    try {
+      if (userId) await saveDashboardPreferences(userId, updated);
+    } catch (error) {
+      console.error('Não foi possível salvar as preferências do painel:', error);
+      setDashboardPreferences(previous);
+      window.alert('Não foi possível salvar essa preferência. Tente novamente.');
+    }
+  };
 
   // Atualiza quickDate e sessionStorage sempre que o mês ativo muda
   useEffect(() => {
@@ -167,7 +188,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
         </div>
 
         {/* Selinho de Sequência de Dias (Streak) / Lembrete Diário */}
-        {showBrowserAccessNotice && (
+        {dashboardPreferences.browserAccess && (
           <div className="flex items-center gap-3 rounded-2xl border border-indigo-500/25 bg-indigo-500/10 px-4 py-3 text-indigo-800 dark:text-indigo-200">
             <span className="material-symbols-outlined shrink-0 text-xl">laptop_mac</span>
             <a
@@ -181,10 +202,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
             <button
               type="button"
               aria-label="Fechar aviso de acesso pelo navegador"
-              onClick={() => {
-                setShowBrowserAccessNotice(false);
-                if (browserNoticeKey) localStorage.setItem(browserNoticeKey, 'true');
-              }}
+              onClick={() => { void hideDashboardCard('browserAccess'); }}
               className="shrink-0 rounded-full p-1 opacity-70 transition hover:bg-indigo-500/10 hover:opacity-100"
             >
               <span className="material-symbols-outlined text-base">close</span>
@@ -192,15 +210,14 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={() => navigate('/transactions')}
-          className={`w-full flex items-center justify-between px-4 py-2.5 rounded-2xl border text-xs font-semibold transition active:scale-[0.99] ${
+        {dashboardPreferences.dailyStreak && (
+        <div className={`w-full flex items-center gap-1 rounded-2xl border text-xs font-semibold transition ${
             hasLoggedToday && streakDays > 0
               ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
               : 'bg-blue-500/10 border-blue-500/25 text-blue-700 dark:text-blue-300 hover:bg-blue-500/15'
           }`}
         >
+          <button type="button" onClick={() => navigate('/transactions')} className="flex min-w-0 flex-1 items-center justify-between px-4 py-2.5 text-left">
           <span className="flex items-center gap-2 truncate">
             <span className="text-base shrink-0">{streakDays > 0 ? '🔥' : '📝'}</span>
             <span className="truncate">
@@ -214,17 +231,22 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
           {!hasLoggedToday && (
             <span className="material-symbols-outlined text-base shrink-0 opacity-80">add_circle</span>
           )}
-        </button>
+          </button>
+          <button type="button" aria-label="Ocultar sequência diária" onClick={() => { void hideDashboardCard('dailyStreak'); }} className="shrink-0 rounded-full p-1 opacity-70 hover:bg-black/5 hover:opacity-100">
+            <span className="material-symbols-outlined text-base">close</span>
+          </button>
+        </div>
+        )}
 
         {/* Insight Automático (Comparativo com Mês Anterior) */}
-        {exitDiffPct !== null && (
+        {exitDiffPct !== null && dashboardPreferences.spendingInsight && (
           <div className={`px-4 py-2.5 rounded-2xl border text-xs font-medium flex items-center gap-2.5 ${
             exitDiffPct <= 0
               ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300'
               : 'bg-rose-500/10 border-rose-500/25 text-rose-700 dark:text-rose-300'
           }`}>
             <span className="text-base shrink-0">💡</span>
-            <span>
+            <span className="min-w-0 flex-1">
               {exitDiffPct < 0 ? (
                 <>Você gastou <strong>{Math.abs(exitDiffPct)}% a menos</strong> este mês comparado ao mês passado!</>
               ) : exitDiffPct > 0 ? (
@@ -233,9 +255,19 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
                 <>Seus gastos estão no mesmo ritmo do mês passado.</>
               )}
             </span>
+            <button type="button" aria-label="Ocultar comparação de gastos" onClick={() => { void hideDashboardCard('spendingInsight'); }} className="shrink-0 rounded-full p-1 opacity-70 hover:bg-black/5 hover:opacity-100">
+              <span className="material-symbols-outlined text-base">close</span>
+            </button>
           </div>
         )}
-        <MonthlyGoalCard currentDate={currentDate} balance={balance} />
+        {dashboardPreferences.monthlyGoal && (
+          <div className="relative">
+            <MonthlyGoalCard currentDate={currentDate} balance={balance} />
+            <button type="button" aria-label="Ocultar meta mensal" onClick={() => { void hideDashboardCard('monthlyGoal'); }} className="absolute right-3 top-3 z-10 rounded-full p-1 text-slate-500 opacity-70 hover:bg-slate-100 hover:opacity-100 dark:text-slate-300 dark:hover:bg-white/10">
+              <span className="material-symbols-outlined text-base">close</span>
+            </button>
+          </div>
+        )}
         {showPhoneReminder && <ContactUpdatePrompt />}
       </div>
 

@@ -6,6 +6,12 @@ import { supabase } from '../lib/supabase';
 import { isUserAdmin } from '../lib/adminService';
 import ReferralCard from '../components/ReferralCard';
 import WhatsAppContactEditor from '../components/WhatsAppContactEditor';
+import {
+  DashboardPreferences,
+  DEFAULT_DASHBOARD_PREFERENCES,
+  getDashboardPreferences,
+  saveDashboardPreferences,
+} from '../lib/dashboardPreferences';
 
 interface ProfileProps {
   session: Session;
@@ -20,6 +26,8 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [editingContact, setEditingContact] = useState(false);
   const [highlightContact, setHighlightContact] = useState(false);
+  const [dashboardPreferences, setDashboardPreferences] = useState(DEFAULT_DASHBOARD_PREFERENCES);
+  const [savingDashboardPreferences, setSavingDashboardPreferences] = useState(false);
   const fullName = user.user_metadata?.full_name || 'Usuário';
   const email = user.email || '';
 
@@ -39,6 +47,30 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
       });
     return () => { active = false; };
   }, [user.id]);
+
+  useEffect(() => {
+    let active = true;
+    void getDashboardPreferences(user.id)
+      .then(preferences => { if (active) setDashboardPreferences(preferences); })
+      .catch(error => console.error('Não foi possível carregar as preferências do painel:', error));
+    return () => { active = false; };
+  }, [user.id]);
+
+  const handleDashboardPreferenceChange = async (key: keyof DashboardPreferences, value: boolean) => {
+    const previous = dashboardPreferences;
+    const updated = { ...previous, [key]: value };
+    setDashboardPreferences(updated);
+    setSavingDashboardPreferences(true);
+    try {
+      await saveDashboardPreferences(user.id, updated);
+    } catch (error) {
+      console.error('Não foi possível salvar as preferências do painel:', error);
+      setDashboardPreferences(previous);
+      window.alert('Não foi possível salvar essa preferência. Verifique sua conexão e tente novamente.');
+    } finally {
+      setSavingDashboardPreferences(false);
+    }
+  };
 
   useEffect(() => {
     const routeState = location.state as { highlightWhatsAppContact?: boolean } | null;
@@ -95,6 +127,13 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
     }
   };
 
+  const dashboardOptions: Array<{ key: keyof DashboardPreferences; title: string; description: string }> = [
+    { key: 'browserAccess', title: 'Acesso pelo navegador', description: 'Aviso para acessar pelo computador ou navegador' },
+    { key: 'dailyStreak', title: 'Sequência diária', description: 'Lembrete de atividade e lançamentos do dia' },
+    { key: 'spendingInsight', title: 'Comparação de gastos', description: 'Comparativo com os gastos do mês anterior' },
+    { key: 'monthlyGoal', title: 'Meta mensal', description: 'Card de acompanhamento da meta de economia' },
+  ];
+
   return (
     <div className="pb-24">
       <div className="ios-gradient px-6 pb-12 pt-16 flex flex-col items-center text-center rounded-b-[40px]">
@@ -124,6 +163,28 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
             </div>
           </div>
         </div>
+
+        <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm dark:border-white/5 dark:bg-slate-800">
+          <h3 className="text-sm font-bold text-slate-800 dark:text-white">Personalizar painel</h3>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Escolha quais cards aparecem no seu painel. Essas opções acompanham sua conta em outros aparelhos.</p>
+          <div className="mt-4 divide-y divide-slate-100 dark:divide-white/5">
+            {dashboardOptions.map(option => (
+              <label key={option.key} className="flex cursor-pointer items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                <span>
+                  <span className="block text-sm font-semibold text-slate-700 dark:text-slate-200">{option.title}</span>
+                  <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{option.description}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={dashboardPreferences[option.key]}
+                  disabled={savingDashboardPreferences}
+                  onChange={event => { void handleDashboardPreferenceChange(option.key, event.target.checked); }}
+                  className="h-5 w-5 shrink-0 accent-blue-600"
+                />
+              </label>
+            ))}
+          </div>
+        </section>
 
         <div
           ref={contactCardRef}
