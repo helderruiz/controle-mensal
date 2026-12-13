@@ -382,7 +382,7 @@ const App: React.FC = () => {
           <Route path="/admin/subscriptions" element={<AdminGuard session={session}><AdminSubscriptions /></AdminGuard>} />
 
           <Route element={isAuthenticated ? <Layout showPhoneReminder={!mustBeBlocked} /> : <Navigate to="/login" replace />}>
-            <Route index element={<Dashboard transactions={transactions} deleteTransaction={deleteTransaction} showPhoneReminder={!mustBeBlocked} userName={session && session.user ? (session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || '') : ''} />} />
+            <Route index element={<Dashboard transactions={transactions} deleteTransaction={deleteTransaction} showPhoneReminder={!mustBeBlocked} userId={session && session.user ? session.user.id : ''} userName={session && session.user ? (session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || '') : ''} />} />
             <Route path="/reports" element={<Reports transactions={transactions} />} />
             <Route path="/transactions" element={<Transactions transactions={transactions} deleteTransaction={(id, deleteSeries) => deleteTransaction(id, deleteSeries)} />} />
             <Route path="/profile" element={<Profile session={session as Session} />} />

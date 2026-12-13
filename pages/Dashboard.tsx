@@ -11,6 +11,7 @@ interface DashboardProps {
   transactions: Transaction[];
   deleteTransaction: (id: string, deleteSeries?: boolean) => void;
   showPhoneReminder?: boolean;
+  userId?: string;
   userName?: string;
 }
 
@@ -19,7 +20,7 @@ const months = [
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
 ];
 
-const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, showPhoneReminder = true, userName = '' }) => {
+const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, showPhoneReminder = true, userId = '', userName = '' }) => {
   const navigate = useNavigate();
   const today = new Date();
   const hour = today.getHours();
@@ -34,6 +35,14 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
   const [showMonthPicker, setShowMonthPicker] = useState(false);
   const [exitSortDescending, setExitSortDescending] = useState(true);
   const [showOnlyExits, setShowOnlyExits] = useState(false);
+  const browserNoticeKey = userId ? `browser_access_notice_dismissed_${userId}` : '';
+  const [showBrowserAccessNotice, setShowBrowserAccessNotice] = useState(() =>
+    !browserNoticeKey || localStorage.getItem(browserNoticeKey) !== 'true'
+  );
+
+  useEffect(() => {
+    setShowBrowserAccessNotice(!browserNoticeKey || localStorage.getItem(browserNoticeKey) !== 'true');
+  }, [browserNoticeKey]);
 
   // Atualiza quickDate e sessionStorage sempre que o mês ativo muda
   useEffect(() => {
@@ -158,6 +167,31 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
         </div>
 
         {/* Selinho de Sequência de Dias (Streak) / Lembrete Diário */}
+        {showBrowserAccessNotice && (
+          <div className="flex items-center gap-3 rounded-2xl border border-indigo-500/25 bg-indigo-500/10 px-4 py-3 text-indigo-800 dark:text-indigo-200">
+            <span className="material-symbols-outlined shrink-0 text-xl">laptop_mac</span>
+            <a
+              href="https://controle-mensal.vercel.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-w-0 flex-1 text-xs font-semibold leading-relaxed"
+            >
+              Acesse também pelo computador ou navegador: <strong className="underline underline-offset-2">controle-mensal.vercel.app</strong>
+            </a>
+            <button
+              type="button"
+              aria-label="Fechar aviso de acesso pelo navegador"
+              onClick={() => {
+                setShowBrowserAccessNotice(false);
+                if (browserNoticeKey) localStorage.setItem(browserNoticeKey, 'true');
+              }}
+              className="shrink-0 rounded-full p-1 opacity-70 transition hover:bg-indigo-500/10 hover:opacity-100"
+            >
+              <span className="material-symbols-outlined text-base">close</span>
+            </button>
+          </div>
+        )}
+
         <button
           type="button"
           onClick={() => navigate('/transactions')}
