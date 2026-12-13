@@ -29,6 +29,7 @@ import {
 } from './lib/subscriptionService';
 import { Transaction, TransactionType, TransactionCategory } from './types';
 import { getInstallmentGroupKey } from './utils';
+import { bootstrapTransactions, removeTransactions, saveTransactions } from './lib/transactionSync';
 import logo from './img/icone controle financeiro.png';
 
 const INITIAL_TRANSACTIONS: Transaction[] = [];
@@ -36,6 +37,11 @@ const INITIAL_TRANSACTIONS: Transaction[] = [];
 const App: React.FC = () => {
   // null = ainda carregando, Session = logado, false = não logado
   const [session, setSession] = useState<Session | null | false>(null);
+  const [transactionsReady, setTransactionsReady] = useState(false);
+  const [transactionsUserId, setTransactionsUserId] = useState<string | null>(null);
+  const [transactionSyncError, setTransactionSyncError] = useState('');
+  const [transactionSyncNotice, setTransactionSyncNotice] = useState(false);
+  const [syncAttempt, setSyncAttempt] = useState(0);
 
   // Controle de Bloqueio por Assinatura (Dia 01)
   const [mustBeBlocked, setMustBeBlocked] = useState(false);
@@ -83,10 +89,7 @@ const App: React.FC = () => {
     }
   };
 
-  const [transactions, setTransactions] = useState<Transaction[]>(() => {
-    const saved = localStorage.getItem('transactions');
-    return saved ? JSON.parse(saved) : INITIAL_TRANSACTIONS;
-  });
+  const [transactions, setTransactions] = useState<Transaction[]>(INITIAL_TRANSACTIONS);
 
   useEffect(() => {
     // Obter sessão inicial
@@ -111,6 +114,34 @@ const App: React.FC = () => {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!session || !session.user) {
+      setTransactionsReady(false);
+      setTransactionsUserId(null);
+      setTransactions([]);
+      setTransactionSyncError('');
+      return;
+    }
+    let cancelled = false;
+    setTransactionsReady(false);
+    setTransactionsUserId(null);
+    setTransactionSyncError('');
+    void bootstrapTransactions(session.user.id)
+      .then(({ transactions: loaded, importedCount }) => {
+        if (cancelled) return;
+        setTransactions(loaded);
+        setTransactionsReady(true);
+        setTransactionsUserId(session.user.id);
+        setTransactionSyncNotice(importedCount > 0);
+      })
+      .catch(error => {
+        if (cancelled) return;
+        console.error('Falha ao sincronizar lançamentos:', error);
+        setTransactionSyncError(error instanceof Error ? error.message : 'Falha ao sincronizar seus lançamentos.');
+      });
+    return () => { cancelled = true; };
+  }, [session && session.user ? session.user.id : null, syncAttempt]);
 
   // Navegação por gesto (arrastar da borda esquerda para voltar)
   useEffect(() => {
@@ -178,19 +209,26 @@ const App: React.FC = () => {
   }, [session]);
 
   useEffect(() => {
-    localStorage.setItem('transactions', JSON.stringify(transactions));
-  }, [transactions]);
+    if (transactionsReady) localStorage.setItem('transactions', JSON.stringify(transactions));
+  }, [transactions, transactionsReady]);
 
-  const addTransactions = (newItems: Omit<Transaction, 'id'>[]) => {
+  const addTransactions = async (newItems: Omit<Transaction, 'id'>[]) => {
     if (mustBeBlocked) return;
     const preparedItems = newItems.map(t => ({
       ...t,
       id: Math.random().toString(36).substr(2, 9)
     }));
-    setTransactions(prev => [...preparedItems, ...prev]);
+    if (!session || !session.user) return;
+    try {
+      await saveTransactions(session.user.id, preparedItems);
+      setTransactions(prev => [...preparedItems, ...prev]);
+    } catch (error) {
+      console.error('Falha ao salvar lançamentos no Supabase:', error);
+      throw error;
+    }
   };
 
-  const deleteTransaction = (id: string, deleteSeries?: boolean) => {
+  const deleteTransaction = async (id: string, deleteSeries?: boolean) => {
     if (mustBeBlocked) return;
     if (deleteSeries) {
       // Encontrar o groupId da transação
@@ -198,20 +236,25 @@ const App: React.FC = () => {
       const groupKey = target ? getInstallmentGroupKey(target) : undefined;
       if (groupKey) {
         // Deletar todas as parcelas, inclusive registros antigos sem groupId.
+        const ids = transactions.filter(t => getInstallmentGroupKey(t) === groupKey).map(t => t.id);
+        try { if (session && session.user) await removeTransactions(session.user.id, ids); }
+        catch (error) { console.error('Falha ao excluir lançamentos:', error); window.alert('Não foi possível sincronizar a exclusão. Tente novamente.'); return; }
         setTransactions(prev => prev.filter(t => getInstallmentGroupKey(t) !== groupKey));
         return;
       }
     }
     // Deletar apenas esta
+    try { if (session && session.user) await removeTransactions(session.user.id, [id]); }
+    catch (error) { console.error('Falha ao excluir lançamento:', error); window.alert('Não foi possível sincronizar a exclusão. Tente novamente.'); return; }
     setTransactions(prev => prev.filter(t => t.id !== id));
   };
 
-  const updateTransaction = (id: string, updatedData: Omit<Transaction, 'id'>) => {
+  const updateTransaction = async (id: string, updatedData: Omit<Transaction, 'id'>) => {
     if (mustBeBlocked) return;
     const target = transactions.find(t => t.id === id);
     const groupKey = target ? getInstallmentGroupKey(target) : undefined;
 
-    setTransactions(prev => prev.map(transaction => {
+    const updatedTransactions = transactions.map(transaction => {
       const belongsToSeries = groupKey && getInstallmentGroupKey(transaction) === groupKey;
       if (!belongsToSeries && transaction.id !== id) return transaction;
 
@@ -231,7 +274,18 @@ const App: React.FC = () => {
       }
 
       return { ...updatedData, id: transaction.id };
-    }));
+    });
+    const changed = updatedTransactions.filter(transaction => {
+      const original = transactions.find(item => item.id === transaction.id);
+      return original && JSON.stringify(original) !== JSON.stringify(transaction);
+    });
+    try {
+      if (session && session.user) await saveTransactions(session.user.id, changed);
+      setTransactions(updatedTransactions);
+    } catch (error) {
+      console.error('Falha ao atualizar lançamentos:', error);
+      throw error;
+    }
   };
 
   // Revalida o bloqueio manual enquanto a sessão estiver aberta. Sem isso,
@@ -278,6 +332,29 @@ const App: React.FC = () => {
   }
 
   const isAuthenticated = session !== false;
+  const currentUserId = session && session.user ? session.user.id : null;
+
+  if (isAuthenticated && (!transactionsReady || transactionsUserId !== currentUserId)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white dark:bg-slate-900 px-6">
+        <div className="w-full max-w-md text-center">
+          {transactionSyncError ? (
+            <>
+              <span className="material-symbols-outlined text-rose-500 text-4xl">cloud_off</span>
+              <h1 className="mt-3 text-lg font-bold text-slate-800 dark:text-white">Não foi possível sincronizar seus lançamentos</h1>
+              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{transactionSyncError}</p>
+              <button onClick={() => setSyncAttempt(value => value + 1)} className="mt-5 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white">Tentar novamente</button>
+            </>
+          ) : (
+            <>
+              <span className="material-symbols-outlined animate-spin text-blue-600 text-4xl">progress_activity</span>
+              <p className="mt-3 text-sm font-medium text-slate-500 dark:text-slate-400">Sincronizando seus lançamentos com segurança…</p>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -366,6 +443,18 @@ const App: React.FC = () => {
         />
       )}
       <PWAInstallModal />
+      {transactionSyncNotice && currentUserId && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/60 px-5 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="sync-success-title">
+          <div className="w-full max-w-md rounded-3xl bg-white p-7 text-center shadow-2xl dark:bg-slate-900">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300">
+              <span className="material-symbols-outlined text-4xl">cloud_done</span>
+            </div>
+            <h2 id="sync-success-title" className="mt-4 text-xl font-bold text-slate-900 dark:text-white">Seus lançamentos foram sincronizados!</h2>
+            <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">Agora você pode acessar seu histórico em outros celulares, computadores e navegadores. Basta entrar na sua conta em <strong>controle-mensal.vercel.app</strong>.</p>
+            <button onClick={() => setTransactionSyncNotice(false)} className="mt-6 w-full rounded-xl bg-blue-600 px-5 py-3 font-bold text-white">Continuar</button>
+          </div>
+        </div>
+      )}
     </>
   );
 };

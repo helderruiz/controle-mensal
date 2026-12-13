@@ -5,7 +5,7 @@ import { formatDateToYYYYMMDD, addMonthsClamped, getCustomCategories, addCustomC
 import { CategoryPicker } from '../components/CategoryPicker';
 
 interface TransactionDetailsProps {
-  onSave: (transactions: Omit<Transaction, 'id'>[]) => void;
+  onSave: (transactions: Omit<Transaction, 'id'>[]) => void | Promise<void>;
   transactions?: Transaction[];
 }
 
@@ -34,6 +34,7 @@ const TransactionDetails: React.FC<TransactionDetailsProps> = ({ onSave, transac
   const [repeat, setRepeat] = useState<'NONE' | 'MONTHLY'>('NONE');
   const [launchType, setLaunchType] = useState<'FIXED' | 'INSTALLMENT'>('FIXED');
   const [installments, setInstallments] = useState('1');
+  const [saveError, setSaveError] = useState('');
 
   const isEditing = !!id;
 
@@ -75,14 +76,16 @@ const TransactionDetails: React.FC<TransactionDetailsProps> = ({ onSave, transac
     setDate(formatDateToYYYYMMDD(d));
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    setSaveError('');
     const amountPerParcel = parseCurrencyInput(val);
     if (!desc || amountPerParcel === null || amountPerParcel <= 0) return;
 
     const finalCategory = cat || TransactionCategory.OTHERS;
     
-    if (isEditing) {
-      onSave([{
+    try {
+      if (isEditing) {
+        await onSave([{
         description: desc,
         amount: amountPerParcel,
         date: date,
@@ -91,8 +94,8 @@ const TransactionDetails: React.FC<TransactionDetailsProps> = ({ onSave, transac
         repetition: repeat,
         installmentType: launchType,
         installmentsCount: launchType === 'INSTALLMENT' ? parseInt(installments) : undefined
-      }]);
-    } else {
+        }]);
+      } else {
       const count = launchType === 'INSTALLMENT' ? parseInt(installments) : 1;
       const generatedTransactions: Omit<Transaction, 'id'>[] = [];
       const groupId = count > 1 ? Math.random().toString(36).substring(2, 11) : undefined;
@@ -113,7 +116,11 @@ const TransactionDetails: React.FC<TransactionDetailsProps> = ({ onSave, transac
           installmentGroupId: groupId
         });
       }
-      onSave(generatedTransactions);
+        await onSave(generatedTransactions);
+      }
+    } catch {
+      setSaveError('Não foi possível sincronizar. Seus dados continuam neste aparelho; verifique a conexão e tente novamente.');
+      return;
     }
     
     navigate(-1);
@@ -132,6 +139,7 @@ const TransactionDetails: React.FC<TransactionDetailsProps> = ({ onSave, transac
       </header>
 
       <main className="px-6 py-8 space-y-6">
+        {saveError && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:bg-rose-900/20 dark:text-rose-300">{saveError}</p>}
         <div className="space-y-1">
           <label className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider ml-1">Descrição</label>
           <div className="relative">
