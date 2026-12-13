@@ -40,7 +40,9 @@ const App: React.FC = () => {
   const [transactionsReady, setTransactionsReady] = useState(false);
   const [transactionsUserId, setTransactionsUserId] = useState<string | null>(null);
   const [transactionSyncError, setTransactionSyncError] = useState('');
-  const [transactionSyncNotice, setTransactionSyncNotice] = useState(false);
+  const [transactionSyncNotice, setTransactionSyncNotice] = useState(() =>
+    new URLSearchParams(window.location.search).get('previewSyncPopup') === '1'
+  );
   const [syncAttempt, setSyncAttempt] = useState(0);
 
   // Controle de Bloqueio por Assinatura (Dia 01)
@@ -133,7 +135,7 @@ const App: React.FC = () => {
         setTransactions(loaded);
         setTransactionsReady(true);
         setTransactionsUserId(session.user.id);
-        setTransactionSyncNotice(importedCount > 0);
+        setTransactionSyncNotice(current => current || importedCount > 0);
       })
       .catch(error => {
         if (cancelled) return;
@@ -455,7 +457,12 @@ const App: React.FC = () => {
               <span className="material-symbols-outlined text-4xl">cloud_done</span>
             </div>
             <h2 id="sync-success-title" className="mt-4 text-xl font-bold text-slate-900 dark:text-white">Seus lançamentos foram sincronizados!</h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">Agora você pode acessar seu histórico em outros celulares, computadores e navegadores. Basta entrar na sua conta em <strong>controle-mensal.vercel.app</strong>.</p>
+            <img
+              src="/controlemensalBanner.jpeg"
+              alt="Controle Mensal aberto em um computador e em um celular"
+              className="mt-4 max-h-36 w-full rounded-2xl bg-slate-50 object-contain dark:bg-slate-800"
+            />
+            <p className="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">Agora você pode acessar seu histórico em outros celulares, computadores e navegadores. Basta entrar em sua conta pelo navegador: <strong>controle-mensal.vercel.app</strong> ou pelo aplicativo.</p>
             <button onClick={() => setTransactionSyncNotice(false)} className="mt-6 w-full rounded-xl bg-blue-600 px-5 py-3 font-bold text-white">Continuar</button>
           </div>
         </div>
