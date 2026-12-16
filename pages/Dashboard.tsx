@@ -125,7 +125,16 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
 
   const balance = entries - exits;
 
-  const [hideBalance, setHideBalance] = useState(false);
+  const [hideBalance, setHideBalance] = useState(() => {
+    const saved = sessionStorage.getItem('hideBalance');
+    return saved ? JSON.parse(saved) : false;
+  });
+
+  useEffect(() => {
+    sessionStorage.setItem('hideBalance', JSON.stringify(hideBalance));
+  }, [hideBalance]);
+
+  const setHideBalanceToggled = () => setHideBalance(prev => !prev);
 
   // Insight automático comparando com o mês anterior
   const prevMonthDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
@@ -204,7 +213,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
             Saldo do Mês
             <button
               type="button"
-              onClick={() => setHideBalance(prev => !prev)}
+              onClick={() => setHideBalanceToggled()}
               aria-label={hideBalance ? 'Mostrar saldo' : 'Esconder saldo'}
               className="p-0.5 rounded-full transition hover:bg-white/10 group-hover:bg-white/10"
             >
