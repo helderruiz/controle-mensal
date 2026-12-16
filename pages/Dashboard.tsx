@@ -125,6 +125,8 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
 
   const balance = entries - exits;
 
+  const [hideBalance, setHideBalance] = useState(false);
+
   // Insight automático comparando com o mês anterior
   const prevMonthDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
   const prevExits = filterByMonth(transactions, prevMonthDate)
@@ -198,9 +200,21 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
         </div>
 
         <div className="flex flex-col items-center">
-          <p className="text-blue-100/70 text-xs font-bold uppercase mb-1">Saldo do Mês</p>
+          <p className="flex items-center gap-1 text-blue-100/70 text-xs font-bold uppercase mb-1 cursor-pointer group">
+            Saldo do Mês
+            <button
+              type="button"
+              onClick={() => setHideBalance(prev => !prev)}
+              aria-label={hideBalance ? 'Mostrar saldo' : 'Esconder saldo'}
+              className="p-0.5 rounded-full transition hover:bg-white/10 group-hover:bg-white/10"
+            >
+              <span className="material-symbols-outlined text-sm leading-none shrink-0">
+                {hideBalance ? 'visibility_off' : 'visibility'}
+              </span>
+            </button>
+          </p>
           <p className="text-white text-4xl font-extrabold tracking-tighter">
-            R$ {formatBRL(balance)}
+            {hideBalance ? '***' : `R$ ${formatBRL(balance)}`}
           </p>
         </div>
       </header>
