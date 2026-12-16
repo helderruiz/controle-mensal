@@ -16,6 +16,10 @@ export interface AdminUser {
   planSubtitle?: string;
   status: 'Ativo' | 'Bloqueado';
   createdAt: string;
+  createdAtTimestamp?: string;
+  planCode?: string;
+  planExpiresAt?: string | null;
+  blockedAt?: string | null;
 }
 
 export interface AccessActivity {
@@ -37,6 +41,8 @@ export interface SubscriptionItem {
   amount: number;
   expiresAt: string;
   createdAt: string;
+  userId?: string;
+  expiresAtTimestamp?: string | null;
 }
 
 export interface AdminStats {
@@ -373,9 +379,13 @@ export async function getUsersList(search = ''): Promise<{ users: AdminUser[]; i
           whatsappPromoSentAt: item.whatsapp_promo_sent_at || null,
           role: item.role || (item.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() ? 'ADMIN' : 'CLIENT'),
           plan: formatDate(item.created_at),
+          planCode: item.plan || '',
           planSubtitle: computed.planSubtitle,
           status: computed.status,
           createdAt: formatDate(item.created_at),
+          createdAtTimestamp: item.created_at || null,
+          planExpiresAt: item.plan_expires_at || null,
+          blockedAt: item.blocked_at || null,
         };
       });
 
@@ -414,9 +424,13 @@ export async function getUsersList(search = ''): Promise<{ users: AdminUser[]; i
           whatsappPromoSentAt: item.whatsapp_promo_sent_at || null,
           role: item.role || (item.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() ? 'ADMIN' : 'CLIENT'),
           plan: formatDate(item.created_at),
+          planCode: item.plan || '',
           planSubtitle: computed.planSubtitle,
           status: computed.status,
           createdAt: formatDate(item.created_at),
+          createdAtTimestamp: item.created_at || null,
+          planExpiresAt: item.plan_expires_at || null,
+          blockedAt: item.blocked_at || null,
         };
       });
 
@@ -529,7 +543,7 @@ export async function toggleUserStatus(
     // 2. Fallback: UPDATE direto (SEM updated_at para evitar erro de coluna inexistente)
     const { error: updateErr } = await supabase
       .from('profiles')
-      .update({ status: newStatus })
+      .update({ status: newStatus, blocked_at: newStatus === 'Bloqueado' ? new Date().toISOString() : null })
       .eq('id', userId);
 
     if (!updateErr) {
@@ -542,6 +556,7 @@ export async function toggleUserStatus(
       .upsert({
         id: userId,
         status: newStatus,
+        blocked_at: newStatus === 'Bloqueado' ? new Date().toISOString() : null,
         email: userEmail,
         full_name: userName,
       }, { onConflict: 'id' });
@@ -596,6 +611,8 @@ export async function getSubscriptionsList(search = ''): Promise<{ subscriptions
         amount: Number(item.amount) || 4.99,
         expiresAt: formatDate(item.current_period_end),
         createdAt: formatDate(item.created_at),
+        userId: item.user_id || undefined,
+        expiresAtTimestamp: item.current_period_end || null,
       }));
 
       return { subscriptions: mapped, isLive: true };

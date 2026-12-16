@@ -1,10 +1,15 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import {
   getAdminStats,
   getRealtimeActivities,
+  getUsersList,
+  getSubscriptionsList,
   AdminStats,
   AccessActivity,
+  AdminUser,
+  SubscriptionItem,
 } from '../../lib/adminService';
 
 const AdminDashboard: React.FC = () => {
@@ -17,6 +22,9 @@ const AdminDashboard: React.FC = () => {
     expiringIn5Days: 0,
   });
   const [activities, setActivities] = useState<AccessActivity[]>([]);
+  const [followupUsers, setFollowupUsers] = useState<AdminUser[]>([]);
+  const [followupSubscriptions, setFollowupSubscriptions] = useState<SubscriptionItem[]>([]);
+  const [followupsLive, setFollowupsLive] = useState(false);
   const [isLive, setIsLive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showSqlModal, setShowSqlModal] = useState(false);
@@ -96,13 +104,18 @@ const AdminDashboard: React.FC = () => {
 
   const loadData = async (showLoading = true) => {
     if (showLoading) setLoading(true);
-    const [statsRes, acts] = await Promise.all([
+    const [statsRes, acts, usersRes, subscriptionsRes] = await Promise.all([
       getAdminStats(),
       getRealtimeActivities(),
+      getUsersList(),
+      getSubscriptionsList(),
     ]);
     setStats(statsRes.stats);
     setIsLive(statsRes.isLive);
     setActivities(acts);
+    setFollowupUsers(usersRes.users);
+    setFollowupSubscriptions(subscriptionsRes.subscriptions);
+    setFollowupsLive(usersRes.isLive && subscriptionsRes.isLive);
     if (showLoading) setLoading(false);
   };
 
@@ -174,6 +187,85 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
+
+  const dayMs = 24 * 60 * 60 * 1000;
+  const now = Date.now();
+  const daysAgo = (timestamp?: string | null) => {
+    if (!timestamp) return null;
+    const parsed = new Date(timestamp).getTime();
+    return Number.isFinite(parsed) ? Math.max(0, Math.floor((now - parsed) / dayMs)) : null;
+  };
+  const ageText = (days: number) => days === 0 ? 'hoje' : days === 1 ? 'há 1 dia' : `há ${days} dias`;
+  const dateText = (timestamp: string) => new Intl.DateTimeFormat('pt-BR').format(new Date(timestamp));
+  const newUsers = followupUsers
+    .filter(user => {
+      const age = daysAgo(user.createdAtTimestamp);
+      return age !== null && age <= 7;
+    })
+    .sort((a, b) => new Date(b.createdAtTimestamp || 0).getTime() - new Date(a.createdAtTimestamp || 0).getTime())
+    .map(user => ({ id: user.id, name: user.name, email: user.email, detail: `Cadastro ${ageText(daysAgo(user.createdAtTimestamp) || 0)}` }));
+  const trialsEndingSoon = followupUsers
+    .filter(user => user.status === 'Ativo' && user.planSubtitle?.includes('TRIAL'))
+    .map(user => {
+      const expiration = user.planExpiresAt || (user.createdAtTimestamp
+        ? new Date(new Date(user.createdAtTimestamp).getTime() + 30 * dayMs).toISOString()
+        : null);
+      const remaining = expiration ? Math.ceil((new Date(expiration).getTime() - now) / dayMs) : null;
+      return { user, expiration, remaining };
+    })
+    .filter(item => item.remaining !== null && item.remaining >= 0 && item.remaining <= 7)
+    .sort((a, b) => (a.remaining || 0) - (b.remaining || 0))
+    .map(({ user, expiration, remaining }) => ({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      detail: remaining === 0 ? 'Trial termina hoje' : `Trial termina em ${remaining} ${remaining === 1 ? 'dia' : 'dias'}`,
+      date: expiration ? dateText(expiration) : '',
+    }));
+  const blockedUsers = followupUsers
+    .filter(user => user.status === 'Bloqueado')
+    .map(user => {
+      const isManual = user.planSubtitle?.includes('MANUAL') || Boolean(user.blockedAt);
+      const blockedDate = isManual
+        ? user.blockedAt
+        : user.planExpiresAt || (user.createdAtTimestamp
+          ? new Date(new Date(user.createdAtTimestamp).getTime() + 30 * dayMs).toISOString()
+          : null);
+      const age = daysAgo(blockedDate);
+      return {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        detail: age === null
+          ? 'Bloqueio anterior ao registro da data'
+          : isManual ? `Bloqueado ${ageText(age)}` : `Trial vencido ${ageText(age)}`,
+        sortAge: age ?? -1,
+      };
+    })
+    .sort((a, b) => b.sortAge - a.sortAge);
+  const expiredSubscriptions = followupSubscriptions
+    .filter(subscription => {
+      if (!subscription.expiresAtTimestamp) return false;
+      return new Date(subscription.expiresAtTimestamp).getTime() < now;
+    })
+    .map(subscription => {
+      const days = daysAgo(subscription.expiresAtTimestamp) || 0;
+      return {
+        id: subscription.userId || subscription.id,
+        name: subscription.userName,
+        email: subscription.userEmail,
+        detail: `Assinatura vencida ${ageText(days)}`,
+        sortAge: days,
+      };
+    })
+    .sort((a, b) => b.sortAge - a.sortAge);
+
+  const followupSections = [
+    { title: `Novos usuários • 7 dias (${newUsers.length})`, icon: 'person_add', color: 'text-cyan-400', href: '/admin/users', items: newUsers, empty: 'Nenhum cadastro recente.' },
+    { title: `Trials terminando • 7 dias (${trialsEndingSoon.length})`, icon: 'hourglass_top', color: 'text-amber-400', href: '/admin/users', items: trialsEndingSoon, empty: 'Nenhum trial perto do fim.' },
+    { title: `Usuários bloqueados (${blockedUsers.length})`, icon: 'block', color: 'text-rose-400', href: '/admin/users', items: blockedUsers, empty: 'Nenhum usuário bloqueado.' },
+    { title: `Assinaturas vencidas (${expiredSubscriptions.length})`, icon: 'credit_card_off', color: 'text-orange-400', href: '/admin/subscriptions', items: expiredSubscriptions, empty: 'Nenhuma assinatura vencida.' },
+  ];
 
   return (
     <div className="space-y-8 animate-fadeIn">
@@ -311,6 +403,49 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
           </div>
         </div>
       </div>
+
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-white">Acompanhamento de contas</h2>
+            <p className="mt-1 text-xs text-slate-400">Cadastros recentes, trials e vencimentos que podem precisar de atenção.</p>
+          </div>
+          <span className={`text-[10px] font-semibold ${followupsLive ? 'text-emerald-400' : 'text-amber-400'}`}>
+            {followupsLive ? 'Dados atualizados' : 'Aguardando dados do Supabase'}
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          {followupSections.map(section => (
+            <div key={section.title} className="rounded-2xl border border-[#172445] bg-[#0c142b] p-4 sm:p-5">
+              <div className="mb-3 flex items-center justify-between gap-3 border-b border-[#172445] pb-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className={`material-symbols-outlined ${section.color}`}>{section.icon}</span>
+                  <h3 className="truncate text-sm font-bold text-white">{section.title}</h3>
+                </div>
+                <Link to={section.href} className="shrink-0 text-[11px] font-semibold text-blue-400 hover:text-blue-300">Ver usuários</Link>
+              </div>
+              {section.items.length === 0 ? (
+                <p className="py-3 text-xs text-slate-500">{section.empty}</p>
+              ) : (
+                <ul className="divide-y divide-[#172445]">
+                  {section.items.slice(0, 5).map(item => (
+                    <li key={item.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-slate-200">{item.name}</p>
+                        <p className="truncate text-[10px] text-slate-500">{item.email}</p>
+                      </div>
+                      <span className="shrink-0 text-right text-[10px] font-medium text-slate-400">
+                        {item.detail}{'date' in item && item.date ? ` • ${item.date}` : ''}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {section.items.length > 5 && <p className="mt-3 text-[10px] text-slate-500">E mais {section.items.length - 5} contas.</p>}
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* Atividade em Tempo Real com Rolagem (Scroll) */}
       <div className="bg-[#0c142b] border border-[#172445] rounded-2xl p-5 sm:p-6 space-y-5">
