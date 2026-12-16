@@ -229,10 +229,12 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
       </header>
 
       <div className="px-4 -mt-12 space-y-4">
+        {hideBalance ? null : (
         <div className="grid grid-cols-2 gap-4">
           <SummaryCard label="Entradas" value={entries} color="text-emerald-600 dark:text-emerald-400" icon="trending_up" />
           <SummaryCard label="Saídas" value={exits} color="text-rose-600 dark:text-rose-400" icon="trending_down" />
         </div>
+        )}
 
         {/* Selinho de Sequência de Dias (Streak) / Lembrete Diário */}
         {dashboardPreferences.browserAccess && (
