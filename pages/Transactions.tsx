@@ -150,7 +150,7 @@ const Transactions: React.FC<TransactionsProps> = ({ transactions, deleteTransac
     installmentGroups.set(groupKey, group);
   });
 
-  const visibleItems = filtered.reduce<Array<Transaction | Transaction[]>>((items, transaction) => {
+  const visibleItems = filtered.reduce((items: Array<Transaction | Transaction[]>, transaction) => {
     const groupKey = getInstallmentGroupKey(transaction);
     if (!groupKey) {
       items.push(transaction);
