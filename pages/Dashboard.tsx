@@ -126,12 +126,12 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
   const balance = entries - exits;
 
   const [hideBalance, setHideBalance] = useState(() => {
-    const saved = sessionStorage.getItem('hideBalance');
+    const saved = localStorage.getItem('hideBalance');
     return saved ? JSON.parse(saved) : false;
   });
 
   useEffect(() => {
-    sessionStorage.setItem('hideBalance', JSON.stringify(hideBalance));
+    localStorage.setItem('hideBalance', JSON.stringify(hideBalance));
   }, [hideBalance]);
 
   const setHideBalanceToggled = () => setHideBalance(prev => !prev);
