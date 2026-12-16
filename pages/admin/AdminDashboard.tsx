@@ -17,6 +17,7 @@ const AdminDashboard: React.FC = () => {
     totalUsers: 118,
     activeSubscriptions: 0,
     totalAccesses: 603,
+    monthlyAccesses: 0,
     todayAccesses: 5,
     mrrValue: 0,
     expiringIn5Days: 0,
@@ -63,6 +64,7 @@ const AdminDashboard: React.FC = () => {
             setStats((prev) => ({
               ...prev,
               totalAccesses: prev.totalAccesses + 1,
+              monthlyAccesses: prev.monthlyAccesses + 1,
               todayAccesses: prev.todayAccesses + 1,
             }));
           }
@@ -312,7 +314,7 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
       </div>
 
       {/* 5 Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-6 gap-4">
         {/* Card 1: TOTAL DE USUÁRIOS */}
         <div className="bg-[#0c142b] border border-[#172445] rounded-2xl p-5 flex flex-col justify-between hover:border-blue-500/30 transition shadow-sm">
           <div className="flex items-center justify-between">
@@ -386,7 +388,27 @@ create policy "Subs select livre" on public.subscriptions for all to authenticat
           </div>
         </div>
 
-        {/* Card 5: ACESSOS HOJE */}
+        {/* Card 5: ACESSOS NO MÊS ATUAL */}
+        <div className="bg-[#0c142b] border border-[#172445] rounded-2xl p-5 flex flex-col justify-between hover:border-violet-500/30 transition shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+              Acessos no Mês
+            </span>
+            <div className="w-9 h-9 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center text-violet-400">
+              <span className="material-symbols-outlined text-lg">calendar_month</span>
+            </div>
+          </div>
+          <div className="mt-4">
+            <span className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+              {stats.monthlyAccesses}
+            </span>
+            <p className="mt-1 text-[10px] font-medium text-slate-500">
+              01 a {new Date().getDate()} de {new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(new Date())}
+            </p>
+          </div>
+        </div>
+
+        {/* Card 6: ACESSOS HOJE */}
         <div className="bg-[#0c142b] border border-[#172445] rounded-2xl p-5 flex flex-col justify-between hover:border-cyan-500/30 transition shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">

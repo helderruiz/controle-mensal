@@ -49,6 +49,7 @@ export interface AdminStats {
   totalUsers: number;
   activeSubscriptions: number;
   totalAccesses: number;
+  monthlyAccesses: number;
   todayAccesses: number;
   mrrValue: number;
   expiringIn5Days: number;
@@ -125,13 +126,21 @@ export async function getAdminStats(): Promise<{ stats: AdminStats; isLive: bool
       .from('access_logs')
       .select('id, created_at');
 
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const { count: monthlyAccessCount, error: monthlyAccessError } = await supabase
+      .from('access_logs')
+      .select('id', { count: 'exact', head: true })
+      .gte('created_at', monthStart.toISOString())
+      .lt('created_at', nextMonthStart.toISOString());
+
     // Tenta buscar assinaturas
     const { data: subs } = await supabase
       .from('subscriptions')
       .select('id, user_id, user_email, status, amount, created_at');
 
     // Buscar usuários com plano expirando nos próximos 5 dias
-    const now = new Date();
     const in5Days = new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000).toISOString();
     const { data: expiring } = await supabase
       .from('profiles')
@@ -154,6 +163,7 @@ export async function getAdminStats(): Promise<{ stats: AdminStats; isLive: bool
           totalUsers: totalUsersCount,
           activeSubscriptions: activeSubs.length,
           totalAccesses: (logs?.length || 0) + 600,
+          monthlyAccesses: monthlyAccessError ? 0 : (monthlyAccessCount || 0),
           todayAccesses: todayLogs.length,
           mrrValue: activeSubs.reduce((total, sub) => total + (Number(sub.amount) || 4.99), 0),
           expiringIn5Days: expiring?.length || 0,
@@ -171,6 +181,7 @@ export async function getAdminStats(): Promise<{ stats: AdminStats; isLive: bool
       totalUsers: 118,
       activeSubscriptions: 0,
       totalAccesses: 603,
+      monthlyAccesses: 0,
       todayAccesses: 5,
       mrrValue: 0,
       expiringIn5Days: 0,
