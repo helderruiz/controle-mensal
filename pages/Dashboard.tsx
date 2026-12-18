@@ -352,7 +352,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
               onClick={() => setShowSortMenu(prev => !prev)}
               aria-label="Filtrar e ordenar transações"
               title="Ordenar transações"
-              className={`flex items-center justify-center h-9 w-9 rounded-xl transition-colors ${sortMode !== 'date_desc' ? 'bg-primary/10 text-primary' : 'text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+              className="flex items-center justify-center h-9 w-9 rounded-xl ios-gradient text-white shadow-sm hover:opacity-90 active:scale-95 transition-all"
             >
               <span className="material-symbols-outlined">filter_list</span>
             </button>
