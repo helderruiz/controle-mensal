@@ -39,7 +39,23 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
   });
 
   const [showMonthPicker, setShowMonthPicker] = useState(false);
-  const [sortMode, setSortMode] = useState<'date_desc' | 'date_asc' | 'highest' | 'lowest'>('date_desc');
+  const [sortMode, setSortMode] = useState<'date_desc' | 'date_asc' | 'latest'>(() => {
+    try {
+      const saved = localStorage.getItem('cm_dashboard_sort_mode');
+      if (saved === 'date_desc' || saved === 'date_asc' || saved === 'latest') {
+        return saved;
+      }
+    } catch {}
+    return 'date_desc';
+  });
+
+  const handleSelectSortMode = (mode: 'date_desc' | 'date_asc' | 'latest') => {
+    setSortMode(mode);
+    setShowSortMenu(false);
+    try {
+      localStorage.setItem('cm_dashboard_sort_mode', mode);
+    } catch {}
+  };
   const [showSortMenu, setShowSortMenu] = useState(false);
   const [dashboardPreferences, setDashboardPreferences] = useState<DashboardPreferences>(() => {
     if (userId) {
@@ -165,11 +181,8 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
 
   const currentMonthTransactions = React.useMemo(() => {
     const list = [...filteredTransactions];
-    if (sortMode === 'highest') {
-      return list.sort((a, b) => b.amount - a.amount);
-    }
-    if (sortMode === 'lowest') {
-      return list.sort((a, b) => a.amount - b.amount);
+    if (sortMode === 'latest') {
+      return list;
     }
     if (sortMode === 'date_asc') {
       return list.sort((a, b) => parseDateSafe(a.date).getTime() - parseDateSafe(b.date).getTime());
@@ -363,7 +376,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
                 <div className="absolute right-0 mt-2 w-48 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl z-30 py-1.5 overflow-hidden animate-fadeIn">
                   <button
                     type="button"
-                    onClick={() => { setSortMode('date_desc'); setShowSortMenu(false); }}
+                    onClick={() => handleSelectSortMode('date_desc')}
                     className={`w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center justify-between transition-colors ${sortMode === 'date_desc' ? 'bg-primary/10 text-primary' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}
                   >
                     <span className="flex items-center gap-2.5">
@@ -374,7 +387,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
                   </button>
                   <button
                     type="button"
-                    onClick={() => { setSortMode('date_asc'); setShowSortMenu(false); }}
+                    onClick={() => handleSelectSortMode('date_asc')}
                     className={`w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center justify-between transition-colors ${sortMode === 'date_asc' ? 'bg-primary/10 text-primary' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}
                   >
                     <span className="flex items-center gap-2.5">
@@ -385,25 +398,13 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
                   </button>
                   <button
                     type="button"
-                    onClick={() => { setSortMode('highest'); setShowSortMenu(false); }}
-                    className={`w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center justify-between transition-colors ${sortMode === 'highest' ? 'bg-primary/10 text-primary' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}
+                    onClick={() => handleSelectSortMode('latest')}
+                    className={`w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center justify-between transition-colors ${sortMode === 'latest' ? 'bg-primary/10 text-primary' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}
                   >
                     <span className="flex items-center gap-2.5">
-                      <span className="material-symbols-outlined text-base">attach_money</span>
-                      <span>Maior Valor</span>
+                      <span className="material-symbols-outlined text-base">schedule</span>
+                      <span>Últimos Lançados</span>
                     </span>
-                    <span className="material-symbols-outlined text-base">arrow_downward</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setSortMode('lowest'); setShowSortMenu(false); }}
-                    className={`w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center justify-between transition-colors ${sortMode === 'lowest' ? 'bg-primary/10 text-primary' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <span className="material-symbols-outlined text-base">attach_money</span>
-                      <span>Menor Valor</span>
-                    </span>
-                    <span className="material-symbols-outlined text-base">arrow_upward</span>
                   </button>
                 </div>
               </>
