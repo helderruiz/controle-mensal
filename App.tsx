@@ -19,6 +19,8 @@ import AdminGuard from './pages/admin/AdminGuard';
 import SubscriptionBlockModal from './components/SubscriptionBlockModal';
 import PaymentSuccessModal from './components/PaymentSuccessModal';
 import PWAInstallModal from './components/PWAInstallModal';
+import PrivacyLockModal from './components/PrivacyLockModal';
+import { getPrivacyLockSettings } from './lib/privacyLock';
 import { recordAccessLog } from './lib/accessLogger';
 import {
   checkUserMustBeBlocked,
@@ -47,6 +49,7 @@ const App: React.FC = () => {
 
   // Controle de Bloqueio por Assinatura (Dia 01)
   const [mustBeBlocked, setMustBeBlocked] = useState(false);
+  const [isPrivacyUnlocked, setIsPrivacyUnlocked] = useState(() => !getPrivacyLockSettings().enabled);
   const [trialDaysLeft, setTrialDaysLeft] = useState<number | null>(null);
   const [dismissedTrialBanner, setDismissedTrialBanner] = useState(false);
   const [showPaymentSuccessModal, setShowPaymentSuccessModal] = useState(false);
@@ -346,7 +349,10 @@ const App: React.FC = () => {
               <h1 className="mt-3 text-lg font-bold text-slate-800 dark:text-white">Não foi possível sincronizar seus lançamentos</h1>
               <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{transactionSyncError}</p>
               <button onClick={() => setSyncAttempt(value => value + 1)} className="mt-5 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white">Tentar novamente</button>
-            </>
+              {!isPrivacyUnlocked && session && session.user && (
+        <PrivacyLockModal onUnlock={() => setIsPrivacyUnlocked(true)} />
+      )}
+    </>
           ) : (
             <>
               <img
@@ -356,7 +362,10 @@ const App: React.FC = () => {
               />
               <span className="material-symbols-outlined mt-3 animate-spin text-blue-600 text-3xl">progress_activity</span>
               <p className="mt-3 text-sm font-medium text-slate-500 dark:text-slate-400">Sincronizando seus lançamentos com segurança…</p>
-            </>
+              {!isPrivacyUnlocked && session && session.user && (
+        <PrivacyLockModal onUnlock={() => setIsPrivacyUnlocked(true)} />
+      )}
+    </>
           )}
         </div>
       </div>
@@ -470,6 +479,9 @@ const App: React.FC = () => {
             <button onClick={() => setTransactionSyncNotice(false)} className="mt-6 w-full rounded-xl bg-blue-600 px-5 py-3 font-bold text-white">Continuar</button>
           </div>
         </div>
+      )}
+      {!isPrivacyUnlocked && session && session.user && (
+        <PrivacyLockModal onUnlock={() => setIsPrivacyUnlocked(true)} />
       )}
     </>
   );

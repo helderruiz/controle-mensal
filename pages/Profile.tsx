@@ -12,6 +12,13 @@ import {
   getDashboardPreferences,
   saveDashboardPreferences,
 } from '../lib/dashboardPreferences';
+import {
+  getPrivacyLockSettings,
+  savePrivacyLockSettings,
+  isBiometricsSupported,
+  registerBiometricCredential,
+  PrivacyLockSettings,
+} from '../lib/privacyLock';
 
 interface ProfileProps {
   session: Session;
@@ -28,6 +35,14 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
   const [highlightContact, setHighlightContact] = useState(false);
   const [dashboardPreferences, setDashboardPreferences] = useState(DEFAULT_DASHBOARD_PREFERENCES);
   const [savingDashboardPreferences, setSavingDashboardPreferences] = useState(false);
+  const [privacySettings, setPrivacySettings] = useState<PrivacyLockSettings>(() => getPrivacyLockSettings());
+  const [biometricsAvailable, setBiometricsAvailable] = useState(false);
+  const [showPinSetup, setShowPinSetup] = useState(false);
+  const [newPin, setNewPin] = useState('');
+
+  useEffect(() => {
+    void isBiometricsSupported().then(setBiometricsAvailable);
+  }, []);
   const fullName = user.user_metadata?.full_name || 'Usuário';
   const email = user.email || '';
 
@@ -274,6 +289,117 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
             </Link>
           </div>
         )}
+
+        {/* Segurança e Privacidade (PIN / Biometria) */}
+        <div className="bg-white dark:bg-slate-800 rounded-3xl overflow-hidden shadow-sm border border-slate-100 dark:border-white/5 p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
+                <span className="material-symbols-outlined">lock</span>
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-800 dark:text-white">Bloqueio de Privacidade</h3>
+                <p className="text-[11px] text-slate-400">Exigir PIN{biometricsAvailable ? ' ou Biometria' : ''} ao abrir o app</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (privacySettings.enabled) {
+                  const updated: PrivacyLockSettings = { ...privacySettings, enabled: false };
+                  setPrivacySettings(updated);
+                  savePrivacyLockSettings(updated);
+                  setShowPinSetup(false);
+                } else {
+                  setNewPin('');
+                  setShowPinSetup(true);
+                }
+              }}
+              className={`w-12 h-7 rounded-full transition-colors p-1 flex items-center ${
+                privacySettings.enabled ? 'bg-blue-600 justify-end' : 'bg-slate-300 dark:bg-slate-700 justify-start'
+              }`}
+            >
+              <span className="w-5 h-5 rounded-full bg-white shadow-sm" />
+            </button>
+          </div>
+
+          {showPinSetup && !privacySettings.enabled && (
+            <div className="bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-4 space-y-3 border border-slate-200 dark:border-slate-700">
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Crie um PIN de 4 dígitos para proteger seu app:
+              </p>
+              <div className="flex items-center gap-2">
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={newPin}
+                  onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder="Ex: 1234"
+                  className="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold tracking-widest text-center dark:text-white focus:outline-none focus:border-blue-500"
+                />
+                <button
+                  type="button"
+                  disabled={newPin.length !== 4}
+                  onClick={async () => {
+                    let credId: string | undefined;
+                    let useBio = false;
+                    if (biometricsAvailable && user.email) {
+                      const registered = await registerBiometricCredential(user.email);
+                      if (registered) {
+                        credId = registered;
+                        useBio = true;
+                      }
+                    }
+                    const updated: PrivacyLockSettings = {
+                      enabled: true,
+                      pin: newPin,
+                      useBiometrics: useBio,
+                      credentialId: credId,
+                    };
+                    setPrivacySettings(updated);
+                    savePrivacyLockSettings(updated);
+                    setShowPinSetup(false);
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white text-xs font-bold transition"
+                >
+                  Ativar
+                </button>
+              </div>
+            </div>
+          )}
+
+          {privacySettings.enabled && biometricsAvailable && (
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/5">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                <span className="material-symbols-outlined text-base text-blue-500">fingerprint</span>
+                Usar Digital / FaceID
+              </span>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (privacySettings.useBiometrics) {
+                    const updated = { ...privacySettings, useBiometrics: false };
+                    setPrivacySettings(updated);
+                    savePrivacyLockSettings(updated);
+                  } else if (user.email) {
+                    const credId = privacySettings.credentialId || (await registerBiometricCredential(user.email));
+                    if (credId) {
+                      const updated = { ...privacySettings, useBiometrics: true, credentialId: credId };
+                      setPrivacySettings(updated);
+                      savePrivacyLockSettings(updated);
+                    }
+                  }
+                }}
+                className={`w-11 h-6 rounded-full transition-colors p-0.5 flex items-center ${
+                  privacySettings.useBiometrics ? 'bg-emerald-500 justify-end' : 'bg-slate-300 dark:bg-slate-700 justify-start'
+                }`}
+              >
+                <span className="w-5 h-5 rounded-full bg-white shadow-sm" />
+              </button>
+            </div>
+          )}
+        </div>
 
         {/* Botão de logout */}
         <div className="bg-white dark:bg-slate-800 rounded-3xl overflow-hidden shadow-sm border border-slate-100 dark:border-white/5 p-6">
