@@ -41,14 +41,29 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
   const [showMonthPicker, setShowMonthPicker] = useState(false);
   const [sortMode, setSortMode] = useState<'date_desc' | 'date_asc' | 'highest' | 'lowest'>('date_desc');
   const [showSortMenu, setShowSortMenu] = useState(false);
-  const [dashboardPreferences, setDashboardPreferences] = useState(DEFAULT_DASHBOARD_PREFERENCES);
+  const [dashboardPreferences, setDashboardPreferences] = useState<DashboardPreferences>(() => {
+    if (userId) {
+      try {
+        const cached = localStorage.getItem(`cm_dashboard_prefs_${userId}`);
+        if (cached) return JSON.parse(cached);
+      } catch {}
+    }
+    return { browserAccess: false, streak: false, insight: false, monthlyGoal: false };
+  });
   const [addressCopied, setAddressCopied] = useState(false);
 
   useEffect(() => {
     if (!userId) return;
     let active = true;
     void getDashboardPreferences(userId)
-      .then(preferences => { if (active) setDashboardPreferences(preferences); })
+      .then(preferences => {
+        if (active) {
+          setDashboardPreferences(preferences);
+          try {
+            localStorage.setItem(`cm_dashboard_prefs_${userId}`, JSON.stringify(preferences));
+          } catch {}
+        }
+      })
       .catch(error => console.error('Não foi possível carregar as preferências do painel:', error));
     return () => { active = false; };
   }, [userId]);
@@ -57,6 +72,11 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
     const previous = dashboardPreferences;
     const updated = { ...previous, [key]: false };
     setDashboardPreferences(updated);
+    if (userId) {
+      try {
+        localStorage.setItem(`cm_dashboard_prefs_${userId}`, JSON.stringify(updated));
+      } catch {}
+    }
     try {
       if (userId) await saveDashboardPreferences(userId, updated);
     } catch (error) {
