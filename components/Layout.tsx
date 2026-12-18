@@ -92,10 +92,10 @@ const Layout: React.FC<LayoutProps> = ({ showPhoneReminder = true }) => {
             }
           >
             <span className="relative flex flex-col items-center">
-              <span className={`material-symbols-outlined ${item.to === '/profile' && needsContactUpdate ? 'animate-pulse text-primary' : ''}`}>
+              <span className={`material-symbols-outlined ${item.to === '/profile' && (needsContactUpdate || !localStorage.getItem('cm_seen_privacy_v1')) ? 'animate-pulse text-primary' : ''}`}>
                 {item.icon}
               </span>
-              {item.to === '/profile' && needsContactUpdate && (
+              {item.to === '/profile' && (needsContactUpdate || !localStorage.getItem('cm_seen_privacy_v1')) && (
                 <span className="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-blue-600 px-2.5 py-1 text-[10px] font-bold text-white shadow-lg animate-bounce">
                   Atualize
                 </span>

@@ -39,9 +39,13 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
   const [biometricsAvailable, setBiometricsAvailable] = useState(false);
   const [showPinSetup, setShowPinSetup] = useState(false);
   const [newPin, setNewPin] = useState('');
+  const [showNewPulse] = useState(() => !localStorage.getItem('cm_seen_privacy_v1'));
 
   useEffect(() => {
     void isBiometricsSupported().then(setBiometricsAvailable);
+    try {
+      localStorage.setItem('cm_seen_privacy_v1', 'true');
+    } catch {}
   }, []);
   const fullName = user.user_metadata?.full_name || 'Usuário';
   const email = user.email || '';
@@ -180,7 +184,7 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
         </div>
 
         <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm dark:border-white/5 dark:bg-slate-800">
-          <h3 className="text-sm font-bold text-slate-800 dark:text-white">Personalizar painel</h3>
+          <h3 className={`text-sm font-bold text-slate-800 dark:text-white ${showNewPulse ? 'animate-pulse text-primary dark:text-blue-400' : ''}`}>Personalizar painel</h3>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Escolha quais cards aparecem no seu painel. Essas opções acompanham sua conta em outros aparelhos.</p>
           <div className="mt-4 divide-y divide-slate-100 dark:divide-white/5">
             {dashboardOptions.map(option => (
@@ -298,7 +302,7 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
                 <span className="material-symbols-outlined">lock</span>
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-800 dark:text-white">Bloqueio de Privacidade</h3>
+                <h3 className={`text-sm font-bold text-slate-800 dark:text-white ${showNewPulse ? 'animate-pulse text-primary dark:text-blue-400' : ''}`}>Bloqueio de Privacidade</h3>
                 <p className="text-[11px] text-slate-400">Exigir PIN{biometricsAvailable ? ' ou Biometria' : ''} ao abrir o app</p>
               </div>
             </div>
@@ -336,7 +340,7 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
                   value={newPin}
                   onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                   placeholder="Ex: 1234"
-                  className="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold tracking-widest text-center dark:text-white focus:outline-none focus:border-blue-500"
+                  className="min-w-0 flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold tracking-widest text-center dark:text-white focus:outline-none focus:border-blue-500"
                 />
                 <button
                   type="button"
@@ -361,7 +365,7 @@ const Profile: React.FC<ProfileProps> = ({ session }) => {
                     savePrivacyLockSettings(updated);
                     setShowPinSetup(false);
                   }}
-                  className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white text-xs font-bold transition"
+                  className="shrink-0 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white text-xs font-bold transition"
                 >
                   Ativar
                 </button>
