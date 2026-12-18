@@ -151,7 +151,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
     if (sortMode === 'lowest') {
       return list.sort((a, b) => a.amount - b.amount);
     }
-    return list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    return list.sort((a, b) => parseDateSafe(b.date).getTime() - parseDateSafe(a.date).getTime());
   }, [filteredTransactions, sortMode]);
 
   // Gerar anos para o modal de seleção (ano atual +/- 3 anos)

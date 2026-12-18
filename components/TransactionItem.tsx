@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Transaction, TransactionType } from '../types';
 import { CATEGORY_ICONS, CATEGORY_COLORS } from '../constants';
-import { getCustomCategoryEmoji } from '../utils';
+import { getCustomCategoryEmoji, parseDateSafe } from '../utils';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -35,7 +35,9 @@ const TransactionItem: React.FC<TransactionItemProps> = ({ transaction: t, onDel
         <div className="flex-1 min-w-0">
           <p className="font-bold text-sm truncate text-slate-700 dark:text-slate-200">{t.description}</p>
           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-            <p className="text-[10px] text-slate-500 dark:text-slate-400">{t.category} • {t.date}</p>
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">
+              {t.category} • {t.date ? parseDateSafe(t.date).toLocaleDateString('pt-BR') : ''}
+            </p>
             {isInstallment && (
               <span className="text-[9px] font-bold bg-blue-500/10 text-blue-500 px-1.5 py-0.5 rounded-full">
                 PARCELADO
