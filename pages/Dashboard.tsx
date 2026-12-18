@@ -39,7 +39,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
   });
 
   const [showMonthPicker, setShowMonthPicker] = useState(false);
-  const [sortMode, setSortMode] = useState<'date' | 'highest' | 'lowest'>('date');
+  const [sortMode, setSortMode] = useState<'date_desc' | 'date_asc' | 'highest' | 'lowest'>('date_desc');
   const [showSortMenu, setShowSortMenu] = useState(false);
   const [dashboardPreferences, setDashboardPreferences] = useState(DEFAULT_DASHBOARD_PREFERENCES);
   const [addressCopied, setAddressCopied] = useState(false);
@@ -150,6 +150,9 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
     }
     if (sortMode === 'lowest') {
       return list.sort((a, b) => a.amount - b.amount);
+    }
+    if (sortMode === 'date_asc') {
+      return list.sort((a, b) => parseDateSafe(a.date).getTime() - parseDateSafe(b.date).getTime());
     }
     return list.sort((a, b) => parseDateSafe(b.date).getTime() - parseDateSafe(a.date).getTime());
   }, [filteredTransactions, sortMode]);
@@ -329,7 +332,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
               onClick={() => setShowSortMenu(prev => !prev)}
               aria-label="Filtrar e ordenar transações"
               title="Ordenar transações"
-              className={`flex items-center justify-center h-9 w-9 rounded-xl transition-colors ${sortMode !== 'date' ? 'bg-primary/10 text-primary' : 'text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+              className={`flex items-center justify-center h-9 w-9 rounded-xl transition-colors ${sortMode !== 'date_desc' ? 'bg-primary/10 text-primary' : 'text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
             >
               <span className="material-symbols-outlined">filter_list</span>
             </button>
@@ -337,30 +340,50 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, deleteTransaction, 
             {showSortMenu && (
               <>
                 <div className="fixed inset-0 z-20" onClick={() => setShowSortMenu(false)} />
-                <div className="absolute right-0 mt-2 w-44 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl z-30 py-1.5 overflow-hidden animate-fadeIn">
+                <div className="absolute right-0 mt-2 w-48 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl z-30 py-1.5 overflow-hidden animate-fadeIn">
                   <button
                     type="button"
-                    onClick={() => { setSortMode('date'); setShowSortMenu(false); }}
-                    className={`w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center gap-2.5 transition-colors ${sortMode === 'date' ? 'bg-primary/10 text-primary' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}
+                    onClick={() => { setSortMode('date_desc'); setShowSortMenu(false); }}
+                    className={`w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center justify-between transition-colors ${sortMode === 'date_desc' ? 'bg-primary/10 text-primary' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}
                   >
-                    <span className="material-symbols-outlined text-base">calendar_today</span>
-                    <span>Por Data</span>
+                    <span className="flex items-center gap-2.5">
+                      <span className="material-symbols-outlined text-base">calendar_today</span>
+                      <span>Por Data</span>
+                    </span>
+                    <span className="material-symbols-outlined text-base">arrow_downward</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setSortMode('date_asc'); setShowSortMenu(false); }}
+                    className={`w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center justify-between transition-colors ${sortMode === 'date_asc' ? 'bg-primary/10 text-primary' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <span className="material-symbols-outlined text-base">calendar_today</span>
+                      <span>Por Data</span>
+                    </span>
+                    <span className="material-symbols-outlined text-base">arrow_upward</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => { setSortMode('highest'); setShowSortMenu(false); }}
-                    className={`w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center gap-2.5 transition-colors ${sortMode === 'highest' ? 'bg-primary/10 text-primary' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}
+                    className={`w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center justify-between transition-colors ${sortMode === 'highest' ? 'bg-primary/10 text-primary' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}
                   >
+                    <span className="flex items-center gap-2.5">
+                      <span className="material-symbols-outlined text-base">attach_money</span>
+                      <span>Maior Valor</span>
+                    </span>
                     <span className="material-symbols-outlined text-base">arrow_downward</span>
-                    <span>Maior Valor</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => { setSortMode('lowest'); setShowSortMenu(false); }}
-                    className={`w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center gap-2.5 transition-colors ${sortMode === 'lowest' ? 'bg-primary/10 text-primary' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}
+                    className={`w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center justify-between transition-colors ${sortMode === 'lowest' ? 'bg-primary/10 text-primary' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}
                   >
+                    <span className="flex items-center gap-2.5">
+                      <span className="material-symbols-outlined text-base">attach_money</span>
+                      <span>Menor Valor</span>
+                    </span>
                     <span className="material-symbols-outlined text-base">arrow_upward</span>
-                    <span>Menor Valor</span>
                   </button>
                 </div>
               </>
