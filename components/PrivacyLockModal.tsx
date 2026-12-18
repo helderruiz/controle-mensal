@@ -4,6 +4,43 @@ import {
   verifyBiometricCredential,
 } from '../lib/privacyLock';
 import { supabase } from '../lib/supabase';
+import logo from '../img/icone controle financeiro.png';
+
+const playKeySound = (type: 'tap' | 'error' | 'success' = 'tap') => {
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    const now = ctx.currentTime;
+    if (type === 'tap') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(680, now);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    } else if (type === 'error') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(220, now);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    } else {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, now);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    }
+  } catch {}
+};
 
 interface PrivacyLockModalProps {
   onUnlock: () => void;
@@ -26,14 +63,17 @@ const PrivacyLockModal: React.FC<PrivacyLockModalProps> = ({ onUnlock }) => {
 
   const handleDigit = (digit: string) => {
     if (pin.length >= 4) return;
+    playKeySound('tap');
     const next = pin + digit;
     setPin(next);
     setError(false);
 
     if (next.length === 4) {
       if (next === settings.pin) {
+        playKeySound('success');
         onUnlock();
       } else {
+        playKeySound('error');
         setError(true);
         setTimeout(() => {
           setPin('');
@@ -44,6 +84,7 @@ const PrivacyLockModal: React.FC<PrivacyLockModalProps> = ({ onUnlock }) => {
   };
 
   const handleBackspace = () => {
+    playKeySound('tap');
     setPin(prev => prev.slice(0, -1));
     setError(false);
   };
@@ -57,8 +98,15 @@ const PrivacyLockModal: React.FC<PrivacyLockModalProps> = ({ onUnlock }) => {
   return (
     <div className="fixed inset-0 z-[1000] bg-slate-950 text-white flex flex-col items-center justify-between py-12 px-6 select-none">
       <div className="flex flex-col items-center text-center mt-4">
-        <div className="w-16 h-16 rounded-2xl ios-gradient flex items-center justify-center shadow-lg shadow-blue-600/30 mb-4">
-          <span className="material-symbols-outlined text-3xl text-white">lock</span>
+        <div className="relative mb-4">
+          <img
+            src={logo}
+            alt="Controle Mensal"
+            className="w-16 h-16 rounded-2xl shadow-lg shadow-blue-600/20 object-cover"
+          />
+          <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full ios-gradient flex items-center justify-center shadow-md border-2 border-slate-950">
+            <span className="material-symbols-outlined text-xs text-white">lock</span>
+          </div>
         </div>
         <h2 className="text-xl font-extrabold tracking-tight">Controle Mensal</h2>
         <p className="text-xs text-slate-400 mt-1">
